@@ -1,6 +1,6 @@
 # Web-Vision with OpenAI Codex
 
-Open the Web-Vision repository root in Codex. Review the project before trusting it. Codex loads [project MCP settings](https://developers.openai.com/codex/mcp/) from `.codex/config.toml` in trusted projects. The repository includes this table.
+Open any trusted project (or the Web-Vision repository root) in Codex. Codex loads [project MCP settings](https://developers.openai.com/codex/mcp/) from `.codex/config.toml` and discovers portable skills from `.agents/skills/web-vision/SKILL.md` and `~/.codex/skills/web-vision/SKILL.md`.
 
 ```toml
 [mcp_servers.chrome-devtools]
@@ -9,22 +9,27 @@ args = ["-y", "chrome-devtools-mcp@latest", "--headless=false", "--chrome-arg=--
 startup_timeout_sec = 60
 ```
 
-1. Use `npm run setup:codex` to check or create the project file. Existing files are preserved. If the table is missing, merge the block above once. This command leaves user settings and Antigravity files alone.
-2. For a full installation, run `npm start`, select `/setup`, Hybrid, then **[6] OpenAI Codex**. This saves the pairing for `/mcp` and `npm run doctor`. Antigravity remains the default. The external Chrome DevTools MCP runs through npx and may require a newer Node version than the bridge.
-3. Reopen Codex and check `/mcp` for Chrome DevTools. Use `npm run doctor` to check engine readiness and `npm run start:auto` to start local inference. The first npx launch may download the MCP package.
-4. Ask Codex to use `$web-vision` for a foreground browser test. Follow [the repository skill](../.agents/skills/web-vision/SKILL.md). Keep screenshots local. Use absolute paths rooted at this checkout for both MCP and the bridge.
+1. **10-Second Multi-IDE Setup:** Run `npm run quickstart` (or `npx skills add Alves404/Web-Vision` + `npm run setup:codex`). Existing `.codex/config.toml` tables are preserved non-destructively. When `executionPolicy` is set to `headless` (`node bin/web-vision.js --execution headless`), `args` automatically switches to `["-y", "chrome-devtools-mcp@latest", "--headless=true"]`.
+2. **Zero Extra Terminal Needed:** You no longer need to keep `npm run start:auto` open in a separate terminal—`wv-runner.js` and `src/vision-bridge.js` automatically spawn `llama-server` in the background on `:5001` (and lazily provision the engine + pinned Moondream 2 `Q4_K` weights on the first visual step if not downloaded yet).
+3. **1-Sentence Invocation:** Ask Codex: `"Use $web-vision to verify the workflow at https://..."`. Follow [the portable skill](../skills/web-vision/SKILL.md). Keep screenshots local.
 
-## Capture and validate
+## Preflight, Capture, and Validate
 
-Use the visible 1280 × 720 browser viewport. Inject both helpers again after document navigation. Write the result of `() => window.extractDOMSnapshot(30)` through the `filePath` option of `evaluate_script` to `current_dom.json`. This preserves the question during JSON serialization. Legacy arrays from `extractCompactDOM` are still accepted.
+Start every session with `node "<SKILL_DIR>/scripts/wv-runner.js" preflight` to inspect `executionPolicy` (`always-foreground`, `task-adaptive`, or `headless`), `executionPolicyConfirmed`, and exact helper paths.
 
-For a navigation probe use `node src/vision-bridge.js - "Next" --dom current_dom.json --compact`. Only a unique matching button qualifies. If the reason is `capture_required`, capture the viewport to `current_capture.png` and run the standard bridge.
+Use the `1280 × 720` browser viewport. Re-inject both helpers after full document navigation. Write the result of `() => window.extractDOMSnapshot(30)` through the `filePath` option of `evaluate_script` to `current_dom.json`.
+
+For a navigation probe use:
+```sh
+node "<SKILL_DIR>/scripts/wv-runner.js" bridge - "Next" --dom current_dom.json --compact
+```
+Only a unique matching button qualifies. If the reason is `capture_required`, capture the viewport to `current_capture.png` and run:
 
 ```sh
-node src/vision-bridge.js current_capture.png "Select the requested control" --dom current_dom.json --compact
+node "<SKILL_DIR>/scripts/wv-runner.js" bridge current_capture.png "Select the requested control" --dom current_dom.json --compact
 ```
 
-For regional vision, use an existing Chrome DevTools UID for a fully visible container holding the prompt and controls. Use these MCP calls on the same active page without scrolling or resizing between them.
+For regional vision, use an existing Chrome DevTools UID for a fully visible container holding the prompt and controls without scrolling or resizing between calls:
 
 ```js
 evaluate_script({
@@ -34,12 +39,9 @@ evaluate_script({
 take_screenshot({ pageId, uid, format: "png", filePath: imagePath })
 ```
 
-The snapshot uses CSS coordinates relative to that container. The bridge adds its origin once to return viewport coordinates. If the UID is unavailable, layout changes or the container is clipped, recapture **both** files in viewport mode. Never capture the desktop.
-
-## Decision contract
+## Decision Contract
 
 - Check `ok` first. On `abstain`, stop and inspect a fresh snapshot. Never click the first item or raw model coordinates as a fallback.
-- `confidence` describes matching evidence. `exact` means a unique navigation match, `single` one matching field, `corroborated` multiple agreeing fields and `none` no usable decision. These labels do not estimate answer accuracy.
-- Await `highlightAndSelect` with `verify: true` and the expected label. Native checkboxes and radios are checked after the DOM settles. For other controls inspect the resulting state. Use `advanceWithVisualFeedback` for navigation. It defaults to `next`. Use `submit`, `finish` or `confirm` only for an explicitly requested action. On an unverified transition, inspect the current page before any further action.
-- Omit `--compact` to inspect local timing, model token usage when provided, capture mode and cache status. For repeated calls in a single Node process, pass `{ cache: true }` to `analyzeImageAndDom`. A single corroborated response can be reused for ten seconds with identical image bytes, DOM, goal, endpoint and model configuration. Each hit is revalidated. `forceVision: true` bypasses both shortcuts. Separate CLI processes share no cache.
-- Local inference avoids cloud image processing. Codex orchestration and tool output can still use tokens. Run `npm test` for offline regression tests and `npm run benchmark -- --skip-live` for synthetic estimates.
+- `confidence` describes matching evidence: `exact` means a unique navigation match, `single` one matching field, `corroborated` multiple agreeing fields, and `none` no usable decision.
+- Await `highlightAndSelect` with `verify: true` and the expected label (pass `silent: true, visualDelayMs: 0` when running in background/headless mode). Use `advanceWithVisualFeedback` for navigation (`next` by default; `submit`, `finish`, or `confirm` only when explicitly intended).
+- Run `npm test` for offline regression verification and `npm run demo` for the 5-second local interactive playground.

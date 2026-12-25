@@ -164,5 +164,193 @@ module.exports = async function hybridTests(runTest, runProcess) {
     document.elementFromPoint = () => longBtn;
     assert.equal(window.highlightAndSelect('long-btn', 150, 110, { expectedText: longText }).ok, true);
     window.resolveElementText = prevResolver;
+
+    // Silent / Headless mode skips window.focus() and visual pacing outline while still verifying selection
+    let focusCalls = 0;
+    window.focus = () => { focusCalls++; };
+    item.checked = false;
+    item.style = {};
+    document.elementFromPoint = () => item;
+    document.getElementById = id => id === item.id ? item : null;
+    const silentRes = await window.highlightAndSelect('agree', 150, 110, { verify: true, silent: true });
+    assert.equal(silentRes.ok, true);
+    assert.equal(silentRes.verified, true);
+    assert.equal(silentRes.visualPaced, false);
+    assert.equal(focusCalls, 0);
+    assert.equal(item.style.outline, undefined);
+  });
+
+  await runTest('Multi-IDE Skill installer merges MCP configs non-destructively & supports headless policy', () => {
+    const { setupSkill, CANONICAL_SKILL_DIR } = require('./setup-skill');
+    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'wv-skill-home-'));
+    const tmpProj = fs.mkdtempSync(path.join(os.tmpdir(), 'wv-skill-proj-'));
+
+    try {
+      // Seed pre-existing user MCP servers that MUST NOT be clobbered
+      fs.writeFileSync(
+        path.join(tmpProj, '.mcp.json'),
+        JSON.stringify({ mcpServers: { 'custom-postgres': { command: 'pg-mcp', args: [] } } }, null, 2)
+      );
+      fs.mkdirSync(path.join(tmpProj, '.vscode'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpProj, '.vscode', 'mcp.json'),
+        JSON.stringify({ servers: { 'existing-gh': { command: 'gh-mcp' } } }, null, 2)
+      );
+      fs.mkdirSync(path.join(tmpProj, '.codex'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpProj, '.codex', 'config.toml'),
+        '[mcp_servers.other]\ncommand = "other"\n'
+      );
+
+      setupSkill({
+        scope: 'both',
+        homeDir: tmpHome,
+        projectDir: tmpProj,
+        ide: 'all',
+        executionPolicy: 'headless',
+        createAllGlobal: true,
+        quiet: true
+      });
+
+      // Verify all 6 IDE artifacts exist
+      assert(fs.existsSync(path.join(tmpHome, '.agents', 'skills', 'web-vision', 'SKILL.md')));
+      assert(fs.existsSync(path.join(tmpHome, '.claude', 'skills', 'web-vision', 'SKILL.md')));
+      assert(fs.existsSync(path.join(tmpHome, '.cursor', 'skills', 'web-vision', 'SKILL.md')));
+      assert(fs.existsSync(path.join(tmpHome, '.codex', 'skills', 'web-vision', 'SKILL.md')));
+      assert(fs.existsSync(path.join(tmpHome, '.codeium', 'windsurf', 'skills', 'web-vision', 'SKILL.md')));
+      assert(fs.existsSync(path.join(tmpHome, '.copilot', 'skills', 'web-vision', 'SKILL.md')));
+
+      assert(fs.existsSync(path.join(tmpProj, '.cursor', 'rules', 'web-vision.mdc')));
+      assert(fs.readFileSync(path.join(tmpProj, '.cursor', 'rules', 'web-vision.mdc'), 'utf8').includes('alwaysApply: false'));
+      assert(fs.existsSync(path.join(tmpProj, '.windsurf', 'rules', 'web-vision.md')));
+      assert(fs.existsSync(path.join(tmpProj, '.github', 'skills', 'web-vision', 'SKILL.md')));
+
+      // Verify non-destructive preservation + headless args
+      const dotMcp = JSON.parse(fs.readFileSync(path.join(tmpProj, '.mcp.json'), 'utf8'));
+      assert(dotMcp.mcpServers['custom-postgres'], 'Existing .mcp.json server must be preserved');
+      assert(dotMcp.mcpServers['chrome-devtools'].args.includes('--headless=true'));
+
+      const vsMcp = JSON.parse(fs.readFileSync(path.join(tmpProj, '.vscode', 'mcp.json'), 'utf8'));
+      assert(vsMcp.servers['existing-gh'], 'Existing .vscode/mcp.json server must be preserved');
+      assert(vsMcp.servers['chrome-devtools'].args.includes('--headless=true'));
+
+      const codexToml = fs.readFileSync(path.join(tmpProj, '.codex', 'config.toml'), 'utf8');
+      assert(codexToml.includes('[mcp_servers.other]'));
+      assert(codexToml.includes('--headless=true'));
+
+      // Verify byte-parity between src/ helpers and bundled skill scripts
+      for (const helper of ['dom-extractor.js', 'qa-task-runner.js', 'action-validation.js']) {
+        assert.equal(
+          fs.readFileSync(path.join(__dirname, '..', 'src', helper), 'utf8'),
+          fs.readFileSync(path.join(CANONICAL_SKILL_DIR, 'scripts', helper), 'utf8'),
+          `Bundled skill helper ${helper} must stay in byte-parity with src/${helper}`
+        );
+      }
+    } finally {
+      fs.rmSync(tmpHome, { recursive: true, force: true });
+      fs.rmSync(tmpProj, { recursive: true, force: true });
+    }
+  });
+
+  await runTest('Standalone portable Skill (npx skills add simulation) & Vision Bridge auto-start recovery', async () => {
+    const { copySkillDirectory, CANONICAL_SKILL_DIR } = require('./setup-skill');
+    const tmpSandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'wv-npx-skills-'));
+    const tmpHome = path.join(tmpSandbox, 'home');
+    const standaloneSkillDir = path.join(tmpSandbox, 'external-app', '.claude', 'skills', 'web-vision');
+    copySkillDirectory(CANONICAL_SKILL_DIR, standaloneSkillDir);
+
+    const runnerPath = path.join(standaloneSkillDir, 'scripts', 'wv-runner.js');
+    const isolatedEnv = {
+      ...process.env,
+      WEB_VISION_HOME: tmpHome,
+      WEB_VISION_NO_BOOTSTRAP: '1'
+    };
+
+    try {
+      // 1. Standalone preflight works with zero Web-Vision repo clone
+      const pre1 = runProcess(process.execPath, [runnerPath, 'preflight'], { encoding: 'utf8', env: isolatedEnv });
+      assert.equal(pre1.status, 0, pre1.stderr);
+      const preJson1 = JSON.parse(pre1.stdout);
+      assert.equal(preJson1.ok, true);
+      assert.equal(preJson1.standaloneSkill, true);
+      assert.equal(preJson1.executionPolicyConfirmed, false);
+      assert(fs.existsSync(preJson1.helpers.domExtractor));
+      assert(fs.existsSync(preJson1.helpers.qaTaskRunner));
+
+      // 2. Standalone set-policy persists user choice
+      const setPol = runProcess(process.execPath, [runnerPath, 'set-policy', 'task-adaptive'], {
+        encoding: 'utf8',
+        env: isolatedEnv
+      });
+      assert.equal(setPol.status, 0, setPol.stderr);
+      const pre2 = JSON.parse(
+        runProcess(process.execPath, [runnerPath, 'preflight'], { encoding: 'utf8', env: isolatedEnv }).stdout
+      );
+      assert.equal(pre2.executionPolicy, 'task-adaptive');
+      assert.equal(pre2.executionPolicyConfirmed, true);
+
+      // 3. Standalone DOM Fast-Path works in 0ms without cloning repo or downloading 1.7 GB
+      const domFile = path.join(tmpSandbox, 'dom.json');
+      fs.writeFileSync(domFile, JSON.stringify({ elements: [...options, next] }));
+      const fastBridge = runProcess(
+        process.execPath,
+        [runnerPath, 'bridge', '-', 'Next Step', '--dom', domFile, '--compact'],
+        { encoding: 'utf8', env: isolatedEnv }
+      );
+      assert.equal(fastBridge.status, 0, fastBridge.stderr);
+      const fastOut = JSON.parse(fastBridge.stdout);
+      assert.equal(fastOut.ok, true);
+      assert.equal(fastOut.engine, 'dom-fast-path');
+      assert.equal(fastOut.recommendedAction.id, 'n');
+
+      // 4. Vision Bridge automatic background server auto-start recovery when offline
+      const imgFile = path.join(tmpSandbox, 'capture.png');
+      fs.writeFileSync(imgFile, 'synthetic-image');
+      let spawnedCount = 0;
+      const lazyServer = http.createServer((req, res) => {
+        req.resume();
+        if (req.url === '/health') {
+          res.writeHead(200);
+          res.end('ok');
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            choices: [{ message: { content: 'Choice: Blue | ID: item10 | Action: click(20,48)' } }],
+            usage: { completion_tokens: 9 }
+          })
+        );
+      });
+
+      // Reserve an ephemeral port, close it so initial query gets ECONNREFUSED, then bind inside serverSpawner
+      lazyServer.listen(0, '127.0.0.1');
+      await once(lazyServer, 'listening');
+      const lazyPort = lazyServer.address().port;
+      await new Promise((r) => lazyServer.close(r));
+
+      try {
+        const autoRes = await analyzeImageAndDom(imgFile, 'Select Blue', domFile, {
+          host: '127.0.0.1',
+          port: lazyPort,
+          autoStart: true,
+          serverSpawner: async () => {
+            spawnedCount += 1;
+            lazyServer.listen(lazyPort, '127.0.0.1');
+            await once(lazyServer, 'listening');
+          }
+        });
+        assert.equal(spawnedCount, 1, 'Expected autoStart spawner to trigger once on offline port');
+        assert.equal(autoRes.ok, true);
+        assert.equal(autoRes.recommendedAction.id, 'item10');
+      } finally {
+        httpKeepAliveAgent.destroy();
+        try {
+          lazyServer.close();
+        } catch (e) {}
+      }
+    } finally {
+      fs.rmSync(tmpSandbox, { recursive: true, force: true });
+    }
   });
 };

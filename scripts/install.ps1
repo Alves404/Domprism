@@ -1,9 +1,10 @@
 <#
 .SYNOPSIS
-    Web-Vision v2.0 — 1-Line Copy-Paste Bootstrapper (Windows PowerShell)
+    Web-Vision v2.1 — 1-Line Copy-Paste Bootstrapper (Windows PowerShell)
 .DESCRIPTION
-    Clones or updates Alves404/Web-Vision and launches the interactive agy-style
-    Hybrid & Hardware Setup Panel.
+    Clones or updates Alves404/Web-Vision and launches the 10-second Multi-IDE
+    Quickstart (installing Skills + MCP immediately and deferring 1.7 GB weights
+    to automatic on-demand startup).
     Quick Install:
       irm https://raw.githubusercontent.com/Alves404/Web-Vision/master/scripts/install.ps1 | iex
 #>
@@ -14,7 +15,7 @@ $RepoUrl = if ($env:WEB_VISION_REPO_URL) { $env:WEB_VISION_REPO_URL } else { "ht
 $InstallDir = if ($env:WEB_VISION_DIR) { $env:WEB_VISION_DIR } else { Join-Path $HOME "Web-Vision" }
 
 Write-Host "============================================================================" -ForegroundColor Cyan
-Write-Host "  WEB-VISION v2.0 — QUICK INSTALLER (WINDOWS)" -ForegroundColor Cyan
+Write-Host "  WEB-VISION v2.1 — ZERO-WAIT QUICK INSTALLER (WINDOWS)" -ForegroundColor Cyan
 Write-Host "============================================================================" -ForegroundColor Cyan
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
@@ -43,16 +44,18 @@ if (Test-Path (Join-Path $InstallDir ".git")) {
 
 Set-Location $InstallDir
 
-if ($env:WEB_VISION_AUTO -eq "1") {
+if ($env:WEB_VISION_FULL -eq "1") {
     npm run setup:all
     npm run doctor
+} elseif ($env:WEB_VISION_AUTO -eq "1") {
+    node "$InstallDir\bin\web-vision.js" --quickstart --yes
 } else {
-    node "$InstallDir\bin\web-vision.js" --setup
+    node "$InstallDir\bin\web-vision.js" --quickstart
 }
 
 Write-Host ""
 Write-Host "============================================================================" -ForegroundColor Green
-Write-Host "  Web-Vision is installed at: $InstallDir" -ForegroundColor Green
-Write-Host "  Open the interactive control panel anytime with:" -ForegroundColor Green
-Write-Host "    cd `"$InstallDir`"; npm start" -ForegroundColor Green
+Write-Host "  Web-Vision is ready at: $InstallDir" -ForegroundColor Green
+Write-Host "  • Watch 5-second live browser demo:   cd `"$InstallDir`"; npm run demo" -ForegroundColor Green
+Write-Host "  • Open interactive CLI control panel: cd `"$InstallDir`"; npm start" -ForegroundColor Green
 Write-Host "============================================================================" -ForegroundColor Green

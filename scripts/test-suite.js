@@ -84,14 +84,15 @@ async function runTest(name, fn) {
 
 async function main() {
   console.log('\x1b[36m============================================================================\x1b[0m');
-  console.log('\x1b[36m  WEB-VISION v2.0 — AUTOMATED VERIFICATION SUITE\x1b[0m');
+  console.log('\x1b[36m  WEB-VISION v2.1 — AUTOMATED VERIFICATION SUITE\x1b[0m');
   console.log('\x1b[36m============================================================================\x1b[0m\n');
 
   await runTest('Licensing files (AGPL-3.0 primary + Apache-2.0 permissive/alternative) & cross-platform package.json', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(PROJECT_ROOT, 'package.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '2.0.0');
+    assert.strictEqual(pkg.version, '2.1.0');
     assert.strictEqual(pkg.license, 'AGPL-3.0-only');
     assert.strictEqual(pkg.bin['web-vision'], 'bin/web-vision.js');
+    assert.strictEqual(pkg.dependencies, undefined, 'Runtime must remain zero-dependency');
 
     for (const [scriptName, cmd] of Object.entries(pkg.scripts)) {
       assert.ok(
@@ -109,9 +110,20 @@ async function main() {
     assert.ok(policy.includes('AGPL-3.0') && policy.includes('Apache-2.0'));
   });
 
-  await runTest('Config store defaults to Hybrid Mode & exact pinned Moondream 2 Q4_K stack', () => {
+  await runTest('Config store defaults to Hybrid Mode, Execution Policies & exact pinned Moondream 2 Q4_K stack', () => {
+    const {
+      normalizeExecutionPolicy,
+      syncGlobalRuntime,
+      loadGlobalRuntime
+    } = require('../src/config-store');
+
     const def = getDefaultConfig();
+    assert.strictEqual(def.version, '2.1.0');
     assert.strictEqual(def.mode, 'hybrid');
+    assert.strictEqual(def.executionPolicy, 'always-foreground');
+    assert.strictEqual(def.executionPolicyConfirmed, false);
+    assert.strictEqual(def.server.autoStart, true);
+    assert.strictEqual(def.server.lazyProvision, true);
     assert.strictEqual(def.model.source, 'official-moondream2');
     assert.strictEqual(def.model.modelPath, 'models/moondream2-q4_k.gguf');
     assert.strictEqual(def.model.mmprojPath, 'models/moondream2-mmproj-f16.gguf');
@@ -119,16 +131,40 @@ async function main() {
     assert.ok(OFFICIAL_MODEL.textUrl.includes('corono1/moondream2-2b-q4_k_m-gguf'));
     assert.ok(OFFICIAL_MODEL.mmprojUrl.includes('moondream/moondream2-gguf'));
 
+    assert.strictEqual(normalizeExecutionPolicy('1'), 'always-foreground');
+    assert.strictEqual(normalizeExecutionPolicy('adaptive'), 'task-adaptive');
+    assert.strictEqual(normalizeExecutionPolicy('headless'), 'headless');
+
     const tmpCfg = path.join(os.tmpdir(), `wv-cfg-test-${process.pid}.json`);
+    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'wv-home-'));
     try {
-      saveConfig({ mode: 'standalone', primaryIde: 'cursor', model: { forcedOverride: true } }, tmpCfg);
+      saveConfig(
+        {
+          mode: 'standalone',
+          primaryIde: 'cursor',
+          executionPolicy: 'task-adaptive',
+          executionPolicyConfirmed: true,
+          model: { forcedOverride: true }
+        },
+        tmpCfg,
+        { syncGlobal: false }
+      );
       const loaded = loadConfig(tmpCfg);
       assert.strictEqual(loaded.mode, 'standalone');
       assert.strictEqual(loaded.primaryIde, 'cursor');
+      assert.strictEqual(loaded.executionPolicy, 'task-adaptive');
+      assert.strictEqual(loaded.executionPolicyConfirmed, true);
       assert.strictEqual(loaded.model.forcedOverride, true);
-      assert.ok(expandHome('~/models/test.gguf').startsWith(os.homedir()));
+      assert.ok(expandHome('~/models/test.gguf', tmpHome).startsWith(tmpHome));
+
+      syncGlobalRuntime(loaded, { homeDir: tmpHome, installRoot: PROJECT_ROOT });
+      const rt = loadGlobalRuntime(tmpHome);
+      assert.strictEqual(rt.executionPolicy, 'task-adaptive');
+      assert.strictEqual(rt.executionPolicyConfirmed, true);
+      assert.strictEqual(rt.installRoot, PROJECT_ROOT);
     } finally {
       if (fs.existsSync(tmpCfg)) fs.unlinkSync(tmpCfg);
+      fs.rmSync(tmpHome, { recursive: true, force: true });
     }
   });
 
@@ -425,12 +461,17 @@ async function main() {
       'src/intro.js',
       'src/model-manager.js',
       'src/qa-task-runner.js',
+      'src/server-daemon.js',
       'src/vision-bridge.js',
+      'skills/web-vision/scripts/wv-runner.js',
       'scripts/benchmark.js',
+      'scripts/demo.js',
       'scripts/doctor.js',
       'scripts/download-models.js',
+      'scripts/hybrid-tests.js',
       'scripts/setup-engine.js',
       'scripts/setup-mcp.js',
+      'scripts/setup-skill.js',
       'scripts/test-suite.js'
     ];
 
@@ -440,6 +481,19 @@ async function main() {
       });
       assert.strictEqual(chk.status, 0, `Syntax check failed for ${rel}: ${chk.stderr}`);
     }
+
+    // Verify 5-second playground smoke test & Hero animated SVG
+    const demoSmoke = runProcess(process.execPath, [path.join(PROJECT_ROOT, 'scripts', 'demo.js'), '--smoke-test'], {
+      encoding: 'utf8',
+      cwd: PROJECT_ROOT
+    });
+    assert.strictEqual(demoSmoke.status, 0, `Demo smoke test failed: ${demoSmoke.stderr}`);
+    assert.ok(JSON.parse(demoSmoke.stdout).ok === true);
+
+    const heroSvg = fs.readFileSync(path.join(PROJECT_ROOT, 'docs', 'assets', 'hero-live-demo.svg'), 'utf8');
+    const readme = fs.readFileSync(path.join(PROJECT_ROOT, 'README.md'), 'utf8');
+    assert.ok(heroSvg.includes('<svg') && heroSvg.includes('@keyframes') && heroSvg.includes('#10b981'));
+    assert.ok(readme.includes('docs/assets/hero-live-demo.svg') && readme.includes('npx skills add Alves404/Web-Vision'));
 
     if (os.platform() !== 'win32') {
       const shFiles = [

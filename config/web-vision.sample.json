@@ -1,10 +1,14 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "mode": "hybrid",
   "primaryIde": "antigravity",
+  "executionPolicy": "always-foreground",
+  "executionPolicyConfirmed": true,
   "server": {
     "host": "127.0.0.1",
-    "port": 5001
+    "port": 5001,
+    "autoStart": true,
+    "lazyProvision": true
   },
   "model": {
     "source": "official-moondream2",

@@ -85,12 +85,15 @@ function inspectFormState() {
  * Allows the user watching the screen to see exactly what option was answered without HUD overlays.
  */
 function highlightAndSelect(inputId, coordinateX, coordinateY, options = {}) {
-  const visualDelayMs = options.visualDelayMs !== undefined ? options.visualDelayMs : 400;
+  const silent = Boolean(options.silent);
+  const visualDelayMs = silent ? 0 : options.visualDelayMs !== undefined ? options.visualDelayMs : 400;
   const highlightColor = options.highlightColor || '#10b981';
 
-  try {
-    window.focus();
-  } catch (e) {}
+  if (!silent) {
+    try {
+      window.focus();
+    } catch (e) {}
+  }
 
   let target = null;
   let method = 'none';
@@ -112,25 +115,28 @@ function highlightAndSelect(inputId, coordinateX, coordinateY, options = {}) {
   // Find container or label for broader highlight if element is a small radio button
   const highlightBox = target.closest('label') || target;
 
-  // 1. Scroll element into view so the user clearly sees it
+  // 1. Scroll element into view (smooth in foreground verified mode, instant in silent/background mode)
   try {
-    highlightBox.scrollIntoView({ behavior: options.verify ? 'smooth' : 'auto', block: 'center', inline: 'nearest' });
+    highlightBox.scrollIntoView({ behavior: options.verify && !silent ? 'smooth' : 'auto', block: 'center', inline: 'nearest' });
   } catch (e) {
     highlightBox.scrollIntoView(true);
   }
 
-  // 2. Apply temporary luminous highlight on the element itself
+  // 2. Apply temporary luminous highlight on the element itself (foreground mode only)
   const origOutline = highlightBox.style.outline;
   const origBoxShadow = highlightBox.style.boxShadow;
   const origRadius = highlightBox.style.borderRadius;
   const origTransition = highlightBox.style.transition;
 
-  highlightBox.style.transition = 'outline 0.15s ease-in-out, box-shadow 0.15s ease-in-out';
-  highlightBox.style.outline = `3px solid ${highlightColor}`;
-  highlightBox.style.boxShadow = `0 0 14px ${highlightColor}`;
-  highlightBox.style.borderRadius = '4px';
+  if (!silent) {
+    highlightBox.style.transition = 'outline 0.15s ease-in-out, box-shadow 0.15s ease-in-out';
+    highlightBox.style.outline = `3px solid ${highlightColor}`;
+    highlightBox.style.boxShadow = `0 0 14px ${highlightColor}`;
+    highlightBox.style.borderRadius = '4px';
+  }
 
   function restore() {
+    if (silent) return;
     highlightBox.style.outline = origOutline;
     highlightBox.style.boxShadow = origBoxShadow;
     highlightBox.style.transition = origTransition;
@@ -154,7 +160,7 @@ function highlightAndSelect(inputId, coordinateX, coordinateY, options = {}) {
     if (!selectable || !target.checked) target.click();
     return {
       ok: !selectable || target.checked, method, id: target.id || null, tag: target.tagName,
-      x: coordinateX, y: coordinateY, visualPaced: true,
+      x: coordinateX, y: coordinateY, visualPaced: !silent,
       verified: selectable ? target.checked : null
     };
   }
@@ -162,7 +168,9 @@ function highlightAndSelect(inputId, coordinateX, coordinateY, options = {}) {
   if (options.verify) {
     return (async () => {
       try {
-        await new Promise(resolve => setTimeout(resolve, visualDelayMs));
+        if (visualDelayMs > 0) {
+          await new Promise(resolve => setTimeout(resolve, visualDelayMs));
+        }
         const result = perform();
         if (!result.ok) return result;
         const { stable } = await waitForStableDOM();
@@ -173,7 +181,9 @@ function highlightAndSelect(inputId, coordinateX, coordinateY, options = {}) {
       }
     })();
   }
-  setTimeout(restore, Math.max(visualDelayMs, 200));
+  if (!silent) {
+    setTimeout(restore, Math.max(visualDelayMs, 200));
+  }
   return perform();
 }
 

@@ -1,0 +1,56 @@
+{
+  "@context": [
+    "https://doi.org/10.5063/schema/codemeta-2.0",
+    "https://schema.org"
+  ],
+  "@type": "SoftwareSourceCode",
+  "name": "Web-Vision",
+  "alternateName": [
+    "Web-Vision Open-Source Project",
+    "Alves404/Web-Vision",
+    "Web-Vision Multi-IDE Agent Skill"
+  ],
+  "version": "2.1.0",
+  "description": "Web-Vision is an open-source local visual AI co-processor, DOM-fusion browser QA automation engine, and portable Multi-IDE Agent Skill (Cursor, Claude Code, OpenAI Codex, Windsurf, VS Code Copilot, and Google Antigravity) powered by Moondream 2 Q4_K and Chrome DevTools MCP, reducing cloud AI token usage by up to 99.27%.",
+  "applicationCategory": "DeveloperApplication",
+  "isAccessibleForFree": true,
+  "license": "https://spdx.org/licenses/AGPL-3.0-only.html",
+  "codeRepository": "https://github.com/Alves404/Web-Vision",
+  "url": "https://github.com/Alves404/Web-Vision",
+  "issueTracker": "https://github.com/Alves404/Web-Vision/issues",
+  "programmingLanguage": [
+    "JavaScript",
+    "Node.js"
+  ],
+  "runtimePlatform": "Node.js >= 18.0.0",
+  "operatingSystem": [
+    "Linux",
+    "Windows",
+    "macOS"
+  ],
+  "author": [
+    {
+      "@type": "Person",
+      "givenName": "Joao Vitor",
+      "familyName": "Alves",
+      "alternateName": "Alves404",
+      "url": "https://github.com/Alves404"
+    }
+  ],
+  "keywords": [
+    "web-vision",
+    "web-vision open source project",
+    "open-source",
+    "local vision AI",
+    "browser QA automation",
+    "agent skills",
+    "Chrome DevTools MCP",
+    "Moondream 2",
+    "llama.cpp",
+    "low VRAM",
+    "Cursor skill",
+    "Claude Code skill",
+    "OpenAI Codex",
+    "Google Antigravity"
+  ]
+}

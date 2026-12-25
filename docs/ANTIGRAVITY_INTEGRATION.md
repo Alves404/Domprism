@@ -1,148 +1,87 @@
-# AI IDE Integration Protocol: Hybrid Mode (Antigravity IDE, Cursor, Claude Code & MCP)
+# Multi-IDE Portable Skill & Hybrid Integration Guide (Cursor, Claude Code, Codex, Windsurf, Copilot & Antigravity)
 
-> [!CAUTION]
-> ### MANDATORY GOLDEN RULE: LIVE FOREGROUND BROWSER EXECUTION (NO HEADLESS / NO CHAT ANSWER DUMPS)
-> When instructed to test, verify, or complete a **Web Form, Multi-Step Assessment, or Portal QA Workflow**, the AI assistant **MUST NOT** scrape pages in the background or dump static answer keys into the chat transcript.
->
-> **THE AGENT ACTS AS A LIVE VISUAL AUTOMATION PILOT:**
-> 1. **Zero Headless / Zero Background Tabs:** Never run with `headless: true`, `background: true`, or terminal-only HTTP scrapers (`curl` / `Invoke-WebRequest`). Google Chrome **MUST** open visible and maximized on the user's screen.
-> 2. **Mandatory Foreground Window Focus (`bringToFront: true`):** Always open target URLs with `new_page({ url: "...", background: false })` and **immediately** call `select_page({ pageId: <id>, bringToFront: true })` to bring the tab and browser window to the front of the monitor.
-> 3. **Zero Cloud Vision Tokens:** Execute all visual reasoning locally via the **Web-Vision Local Server (`127.0.0.1:5001`)** using `node src/vision-bridge.js`. Never upload full-resolution screenshots into cloud LLM context windows.
-> 4. **Physical On-Screen Selection:** Highlight and click options live on screen via Chrome DevTools MCP (`evaluate_script` invoking `window.highlightAndSelect` with a glowing `#10b981` green outline).
-> 5. **Autonomous Step Progression:** Use explicit intent for submission or confirmation via `window.advanceWithVisualFeedback`.
-> 6. **Concise Chat Telemetry:** Emit single-line progress logs per step (e.g., `[OK] Step 1 completed on screen (Option B). Advancing...`).
+> [!TIP]
+> ### ZERO MANUAL PROMPT REQUIRED IN v2.1+
+> You no longer need to paste a 20-line execution prompt or manually specify `qa-task-runner.js` and `dom-extractor.js` paths. Installing the portable **Web-Vision Skill** teaches **Cursor, Claude Code, OpenAI Codex, Windsurf, VS Code Copilot, and Google Antigravity (`agy`)** how to run preflight checks, honor your **Execution Visibility Policy**, auto-start the local vision server, and execute verified browser steps from a single plain-language sentence.
 
 ---
 
-## 1. Hybrid Extension Architecture
+## 1. Acquire the Skill (Global Default or Project-Scoped)
 
-In **Hybrid Extension Mode** (the default operating mode configured via `npm start`), Web-Vision pairs your local GPU/CPU vision engine with your primary cloud or IDE coding assistant:
+### Option A — Universal Agent Skills CLI
+```bash
+npx skills add Alves404/Web-Vision
+```
+
+### Option B — Native Multi-IDE Quickstart & Skill Installer
+* **Global Installation (Default — works automatically across every repository you open):**
+  ```bash
+  npm run quickstart
+  # or explicitly:
+  node bin/web-vision.js --install-skill
+  ```
+* **Project-Scoped Installation (writes native rules + non-destructive MCP config into a target repo):**
+  ```bash
+  node bin/web-vision.js --install-skill --project /path/to/your-app
+  ```
+
+### Native Files Generated per IDE
+
+| AI Coding IDE | Global Skill & MCP Locations | Project-Scoped Locations (`--project <dir>`) |
+| :--- | :--- | :--- |
+| **Cursor** | `~/.cursor/skills/web-vision/` + `~/.cursor/mcp.json` | `.cursor/rules/web-vision.mdc` (`alwaysApply: false`) + `.cursor/mcp.json` |
+| **Claude Code** | `~/.claude/skills/web-vision/` + `~/.claude.json` (if present) | `.claude/skills/web-vision/` + `.mcp.json` |
+| **OpenAI Codex** | `~/.codex/skills/web-vision/` + `~/.agents/skills/web-vision/` | `.agents/skills/web-vision/` + `.codex/config.toml` |
+| **Windsurf** | `~/.codeium/windsurf/skills/web-vision/` + `mcp_config.json` | `.windsurf/rules/web-vision.md` (`trigger: model_decision`) |
+| **VS Code Copilot** | `~/.copilot/skills/web-vision/` | `.github/skills/web-vision/` + `.vscode/mcp.json` (`servers`) |
+| **Antigravity (`agy`)** | `~/.agents/skills/web-vision/` + plugin `mcp_config.json` | `.agents/skills/web-vision/` + `mcp_config.json` |
+
+All MCP JSON and TOML updates are **non-destructive merges**: existing MCP servers in your workspace or home directory are always preserved.
+
+---
+
+## 2. User-Controlled Execution Visibility Policy
+
+Web-Vision supports three execution visibility policies configured in Terminal (`/quickstart`, `/setup`, `/execution`) or on first Skill invocation:
+
+1. **`always-foreground` (100% Foreground Live):**
+   - MCP runs with `--headless=false` and `--chrome-arg=--start-maximized`.
+   - Tabs open via `new_page({ url, background: false })` + `select_page({ pageId, bringToFront: true })`.
+   - Selections illuminate live on screen with `#10b981` outlines (`visualDelayMs: 400`).
+2. **`task-adaptive` (Depends on the Task):**
+   - Follows explicit prompt hints (*"show live on screen"* vs. *"run quietly in background"*), or asks a brief 1-question confirmation before opening the tab.
+   - Background tasks use `new_page({ url, background: true })` and `{ silent: true, visualDelayMs: 0 }` so your active IDE window never loses focus.
+3. **`headless` (Silent Headless):**
+   - MCP runs with `--headless=true` and all interactions execute silently (`visualDelayMs: 0`), ideal for CI pipelines and unattended regression suites.
+
+---
+
+## 3. End-to-End Autonomous Skill Architecture
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Dev as Developer / QA Engineer
-    participant Agent as Primary AI IDE (Antigravity / Cursor / Claude)
-    participant Chrome as Chrome DevTools MCP (Visible Maximized Window)
-    participant Bridge as Local Vision Bridge (src/vision-bridge.js)
-    participant LocalVLM as Local Moondream 2 Q4_K (127.0.0.1:5001)
+    actor Dev as Developer (Any Project)
+    participant Agent as AI IDE (Cursor / Claude / Codex / agy)
+    participant Runner as Portable Skill (wv-runner.js)
+    participant Chrome as Chrome DevTools MCP
+    participant Daemon as Auto-Start Moondream 2 (:5001)
 
-    Dev->>Agent: "Execute Web-Vision QA workflow on target URL"
-    Agent->>Chrome: new_page({ url: "https://target-portal.example", background: false })
-    Agent->>Chrome: select_page({ pageId: 2, bringToFront: true })
-    Note over Chrome: Maximized foreground window on user's monitor
-    Agent->>Chrome: resize_page(1280, 720) + take_screenshot("./current_capture.png")
+    Dev->>Agent: "Use web-vision to test https://staging.example/checkout"
+    Agent->>Runner: node wv-runner.js preflight
+    Runner-->>Agent: Policy + exact helper paths (dom-extractor, qa-task-runner)
+    Agent->>Chrome: new_page (foreground or background per policy) + inject helpers
     Agent->>Chrome: evaluate_script(window.extractDOMSnapshot(30))
-    Chrome-->>Agent: Dense interactive DOM candidates (-98.5% noise)
-    Agent->>Bridge: node src/vision-bridge.js ./current_capture.png "<goal>" --dom ./current_dom.json
-    Bridge->>LocalVLM: Local HTTP Keep-Alive query (0 cloud tokens)
-    LocalVLM-->>Bridge: Matched option & coordinates
-    Bridge-->>Agent: Compact JSON Action (~40-50 tokens -> up to 99.4% savings)
+    Agent->>Runner: node wv-runner.js bridge - "<goal>" --dom current_dom.json --compact
+    alt Navigation matched via DOM Fast-Path (0 ms)
+        Runner-->>Agent: Exact button target (0 VLM wait, 0 cloud vision tokens)
+    else Visual reasoning required
+        Agent->>Chrome: take_screenshot("./current_capture.png")
+        Agent->>Runner: node wv-runner.js bridge current_capture.png "<goal>" --dom current_dom.json --compact
+        Runner->>Daemon: Auto-starts background llama-server (:5001) & lazy weights if needed
+        Daemon-->>Runner: Corroborated option & coordinates
+        Runner-->>Agent: Compact JSON Action (~39 tokens -> 99.27% savings)
+    end
     Agent->>Chrome: evaluate_script(window.highlightAndSelect)
-    Chrome-->>Dev: Luminous #10b981 green highlight & live click on screen
-```
-
----
-
-## 2. Automatic Chrome DevTools MCP Configuration
-
-Running `npm start` (selecting **Hybrid Mode** in `/setup`) or `npm run setup:mcp` automatically writes `mcp_config.json` and `.mcp.json` in the workspace root and syncs the global `web-vision` skill (`~/.agents/skills/web-vision/SKILL.md`):
-
-```json
-{
-  "mcpServers": {
-    "chrome-devtools": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "chrome-devtools-mcp@latest",
-        "--headless=false",
-        "--chrome-arg=--start-maximized"
-      ]
-    }
-  }
-}
-```
-
-### Supported AI Coding IDEs & CLIs
-* **Google Antigravity IDE & `agy` CLI:** Auto-discovers `mcp_config.json`, `AGENTS.md`, and `.agents/skills/web-vision/SKILL.md` out of the box.
-* **Cursor / Windsurf / Claude Code / VS Code:** Auto-discovers `.mcp.json` (or copy the `mcpServers` block into your IDE's MCP settings JSON) and run `/ide` inside `npm start` to get a ready-to-paste execution prompt.
-
----
-
-## 3. Chrome DevTools MCP Tool Reference
-
-| MCP Tool | Purpose | Key Parameters |
-| :--- | :--- | :--- |
-| `new_page` | Open a new visible foreground tab | `url: string, background: false` |
-| `select_page` | Focus tab and elevate Chrome window to foreground | `pageId: number, bringToFront: true` |
-| `resize_page` | Standardize viewport (`1280x720`) for deterministic coordinates | `pageId: number, width: 1280, height: 720` |
-| `take_screenshot` | Save viewport capture locally without uploading pixels to cloud | `pageId: number, filePath: "./current_capture.png"` |
-| `evaluate_script` | Inject or invoke JS helpers inside the active page | `pageId: number, function?: string, sourcePath?: string, format?: "script"` |
-| `click` / `fill` | Direct UID-based interaction fallback | `pageId: number, uid: string` |
-| `handle_dialog` | Accept or dismiss native browser `alert`/`confirm` dialogs | `accept: boolean` |
-
----
-
-## 4. End-to-End Autonomous Execution Loop
-
-### Step 1: Open & Focus Visible Tab
-```json
-{ "tool": "new_page", "url": "https://portal.example.com/form", "background": false }
-```
-```json
-{ "tool": "select_page", "pageId": 2, "bringToFront": true }
-```
-
-### Step 2: Standardize Viewport & Inject Visual Helpers
-```json
-{ "tool": "resize_page", "pageId": 2, "width": 1280, "height": 720 }
-```
-```json
-{ "tool": "evaluate_script", "pageId": 2, "sourcePath": "./src/qa-task-runner.js", "format": "script" }
-```
-```json
-{ "tool": "evaluate_script", "pageId": 2, "sourcePath": "./src/dom-extractor.js", "format": "script" }
-```
-
-### Step 3: Local Capture, Dense DOM Extraction & Zero-Token Vision Query
-```bash
-node src/vision-bridge.js "./current_capture.png" "Select the primary submit or answer choice" --dom "./current_dom.json"
-```
-
-### Step 4: Live Highlighted Selection & Step Advancement
-```json
-{
-  "tool": "evaluate_script",
-  "pageId": 2,
-  "function": "() => window.highlightAndSelect('opt_b', 420, 332, { verify: true, visualDelayMs: 400, highlightColor: '#10b981' })"
-}
-```
-```json
-{
-  "tool": "evaluate_script",
-  "pageId": 2,
-  "function": "() => window.advanceWithVisualFeedback({ verify: true, visualDelayMs: 400 })"
-}
-```
-
----
-
-## 5. Official Hybrid Execution Prompt Template
-
-```text
-Act as an Autonomous Visual QA Pilot executing the Web-Vision Hybrid Protocol.
-Complete the web workflow at: [INSERT_TARGET_URL_HERE]
-
-MANDATORY FOREGROUND & ZERO-CLOUD-VISION-TOKEN DIRECTIVES:
-1. NEVER execute in headless mode or hidden background tabs.
-2. Open the page with `new_page({ url: "...", background: false })` and IMMEDIATELY call
-   `select_page({ pageId, bringToFront: true })` and `resize_page({ pageId, width: 1280, height: 720 })`.
-3. Do NOT dump answer keys in chat.
-4. Inject `src/qa-task-runner.js` and `src/dom-extractor.js` into the active tab and, for each step:
-   - Capture `./current_capture.png` locally and extract `./current_dom.json`.
-   - Query local vision via `node src/vision-bridge.js "./current_capture.png" "<goal>" --dom "./current_dom.json"`.
-   - Click choices live on screen using `window.highlightAndSelect` (#10b981 glowing green outline).
-   - Advance steps using `window.advanceWithVisualFeedback`.
-5. Output only concise 1-line progress updates per step.
+    Chrome-->>Dev: Verified interaction (#10b981 live glow or silent headless)
 ```

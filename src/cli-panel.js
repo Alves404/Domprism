@@ -3,13 +3,14 @@
  *
  * Pure Node.js (zero external npm dependencies) TUI featuring:
  * - Animated ASCII boot sequence (skippable on keypress, disabled on --no-anim / non-TTY)
- * - Live Status Card (Operation Mode, Pinned/Custom Model, Hardware Safety Traffic Light, Server Port)
- * - Guided Setup Wizard:
- *     1. Hybrid Extension Mode (up to 99% token savings) vs Standalone Local Mode (0 cloud tokens)
- *     2. Pinned Moondream 2 Q4_K stack (~877 MB + ~868 MB + moondream.jinja) vs Custom URL / Local Dir
- *     3. Hardware Compatibility Guardrail (GREEN / YELLOW / RED with explicit FORCE override)
- * - Persistent Slash-Command REPL (/setup, /model, /mode, /hardware, /start, /stop, /doctor,
- *   /benchmark, /mcp, /ide, /clear, /help, /exit)
+ * - Live Status Card (Mode, Execution Policy, Pinned/Custom Model, Traffic Light, Server Port)
+ * - <10s Zero-Wait Quickstart (`/quickstart` / `--quickstart`): configures Multi-IDE Skills + MCP
+ *   immediately with background `llama-server` auto-start and lazy model provisioning
+ * - Execution Visibility Prompt (`/execution` / `--execution`): lets users choose between
+ *   100% Foreground Live (`always-foreground`), Task-Adaptive (`task-adaptive`), or Headless (`headless`)
+ * - Guided Full Setup Wizard (`/setup`): Mode, Execution Policy, Model Selection & Hardware Guardrails
+ * - Persistent Slash-Command REPL (`/quickstart`, `/skill`, `/execution`, `/demo`, `/setup`,
+ *   `/model`, `/mode`, `/hardware`, `/start`, `/stop`, `/doctor`, `/benchmark`, `/mcp`, `/ide`, `/help`, `/exit`)
  */
 
 'use strict';
@@ -26,10 +27,10 @@ const { introFrames, introPalette } = require('./intro');
 const {
   PROJECT_ROOT,
   OFFICIAL_MODEL,
+  normalizeExecutionPolicy,
   hasSavedConfig,
   loadConfig,
   saveConfig,
-  resolveModelPaths,
   toPortablePath
 } = require('./config-store');
 const {
@@ -56,6 +57,7 @@ const ANSI = {
   dim: '\x1b[2m',
   amber: palette.amber,
   gold: palette.gold,
+  cyan: '\x1b[36m',
   green: '\x1b[32m',
   brightGreen: '\x1b[92m',
   yellow: '\x1b[33m',
@@ -76,17 +78,21 @@ const ASCII_LOGO_LINES = [
 ];
 
 const SLASH_COMMANDS = [
-  { cmd: '/setup', desc: 'Run guided wizard (Mode, Pinned Moondream 2 or Custom AI, Engine & MCP)' },
-  { cmd: '/status', desc: 'Refresh live hardware, model, and server status dashboard' },
+  { cmd: '/quickstart', desc: '10-second express onboarding (Multi-IDE Skill + MCP + lazy model auto-start)' },
+  { cmd: '/skill', desc: 'Install Web-Vision Skill into Cursor, Claude Code, Codex, Windsurf, Copilot & agy' },
+  { cmd: '/execution', desc: 'Choose browser visibility (100% Foreground Live, Task-Adaptive, or Headless)' },
+  { cmd: '/demo', desc: 'Launch 5-second local multi-step visual browser playground' },
+  { cmd: '/setup', desc: 'Run full guided wizard (Mode, Visibility, Pinned/Custom GGUF, Engine & MCP)' },
+  { cmd: '/status', desc: 'Refresh live hardware, execution policy, model, and server dashboard' },
   { cmd: '/model', desc: 'Switch between Official Moondream 2 Q4_K and Custom URL/Directory' },
   { cmd: '/mode', desc: 'Switch between Hybrid Extension Mode and Standalone Local Mode' },
   { cmd: '/hardware', desc: 'Inspect GPU VRAM, CPU threads, RAM reserves & Traffic Light safety' },
   { cmd: '/start', desc: 'Launch hardware-tuned local vision server in background (:5001)' },
-  { cmd: '/stop', desc: 'Stop managed background vision server' },
-  { cmd: '/doctor', desc: 'Run pre-flight diagnostics (Node, Chrome, Engine, Weights, MCP)' },
+  { cmd: '/stop', desc: 'Stop panel-managed or auto-started background vision server' },
+  { cmd: '/doctor', desc: 'Run pre-flight diagnostics (Node, Chrome, Engine, Weights, MCP, Skills)' },
   { cmd: '/benchmark', desc: 'Run hardware footprint & 99% token-efficiency benchmark proof' },
-  { cmd: '/mcp', desc: 'Configure foreground Chrome DevTools MCP & global agent skill' },
-  { cmd: '/ide', desc: 'Show copy-paste integration prompt for Antigravity, Codex, Cursor & Claude' },
+  { cmd: '/mcp', desc: 'Sync Chrome DevTools MCP & global multi-IDE agent skills' },
+  { cmd: '/ide', desc: 'Show 1-line Skill usage & acquisition commands for all AI IDEs' },
   { cmd: '/clear', desc: 'Clear terminal and redraw panel header' },
   { cmd: '/help', desc: 'List all available slash commands' },
   { cmd: '/exit', desc: 'Gracefully stop managed server and close panel' }
@@ -184,6 +190,20 @@ function formatTrafficLight(safety) {
 }
 
 /**
+ * Formats Execution Visibility Policy badge with ANSI colors.
+ */
+function formatExecutionPolicyBadge(policy, confirmed = false) {
+  const tag = confirmed ? '' : ` ${ANSI.dim}(default — run /execution to customize)${ANSI.reset}`;
+  if (policy === 'headless') {
+    return `${ANSI.cyan}${ANSI.bold}● HEADLESS / SILENT${ANSI.reset} ${ANSI.gray}(--headless=true | Zero focus steal)${ANSI.reset}${tag}`;
+  }
+  if (policy === 'task-adaptive') {
+    return `${ANSI.gold}${ANSI.bold}● TASK-ADAPTIVE${ANSI.reset} ${ANSI.gray}(Foreground Live or Background/Headless per task)${ANSI.reset}${tag}`;
+  }
+  return `${ANSI.brightGreen}${ANSI.bold}● 100% FOREGROUND LIVE${ANSI.reset} ${ANSI.gray}(Visible window + #10b981 highlights)${ANSI.reset}${tag}`;
+}
+
+/**
  * Prints the agy-style header banner and live system status dashboard.
  */
 async function renderDashboardHeader(managedServerProc = null) {
@@ -198,7 +218,7 @@ async function renderDashboardHeader(managedServerProc = null) {
     console.log(`  ${palette.logo[i]}${ANSI.bold}${ASCII_LOGO_LINES[i]}${ANSI.reset}`);
   }
   console.log(
-    `  ${ANSI.bold}Web-Vision CLI v${pkg.version}${ANSI.reset} ${ANSI.gray}| AGPL-3.0 + Apache-2.0 | Zero-Dependency Hybrid Vision Panel${ANSI.reset}`
+    `  ${ANSI.bold}Web-Vision CLI v${pkg.version}${ANSI.reset} ${ANSI.gray}| AGPL-3.0 + Apache-2.0 | Multi-IDE Hybrid Vision Skill & Panel${ANSI.reset}`
   );
   console.log(
     `  ${ANSI.gray}────────────────────────────────────────────────────────────────────────────${ANSI.reset}`
@@ -206,17 +226,21 @@ async function renderDashboardHeader(managedServerProc = null) {
 
   const modeBadge =
     cfg.mode === 'hybrid'
-      ? `${ANSI.gold}${ANSI.bold}HYBRID EXTENSION${ANSI.reset} ${ANSI.gray}(Paired IDE: ${cfg.primaryIde} | Up to 99% token savings)${ANSI.reset}`
+      ? `${ANSI.gold}${ANSI.bold}HYBRID SKILL${ANSI.reset} ${ANSI.gray}(Paired IDE: ${cfg.primaryIde} | Up to 99% token savings)${ANSI.reset}`
       : `${ANSI.white}${ANSI.bold}STANDALONE LOCAL${ANSI.reset} ${ANSI.gray}(100% On-Device | 0 cloud tokens)${ANSI.reset}`;
 
   const weightsReady =
     plan.resolved.modelExists && (!plan.resolved.isOfficial || plan.resolved.mmprojExists);
   const modelStatus = weightsReady
     ? `${ANSI.brightGreen}[READY]${ANSI.reset}`
+    : cfg.server.lazyProvision
+    ? `${ANSI.cyan}[LAZY AUTO-DOWNLOAD ON 1ST VLM QUERY]${ANSI.reset}`
     : `${ANSI.yellow}[WEIGHTS NOT DOWNLOADED — run /setup]${ANSI.reset}`;
 
   const engineStatus = llamaBin
     ? `${ANSI.brightGreen}[INSTALLED]${ANSI.reset} ${ANSI.gray}(${hw.profile.backend.toUpperCase()})${ANSI.reset}`
+    : cfg.server.lazyProvision
+    ? `${ANSI.cyan}[LAZY AUTO-INSTALL]${ANSI.reset} ${ANSI.gray}(${hw.profile.backend.toUpperCase()})${ANSI.reset}`
     : `${ANSI.yellow}[NOT INSTALLED — run /setup]${ANSI.reset}`;
 
   const gpuDesc = hw.gpu.primary
@@ -224,10 +248,13 @@ async function renderDashboardHeader(managedServerProc = null) {
     : `CPU-Only (${hw.system.logicalCores} cores -> ${hw.system.safeThreads} safe threads)`;
 
   const serverBadge = online
-    ? `${ANSI.brightGreen}${ANSI.bold}● ONLINE${ANSI.reset} ${ANSI.gray}(http://${cfg.server.host}:${cfg.server.port}${managedServerProc ? ', managed by panel' : ''})${ANSI.reset}`
+    ? `${ANSI.brightGreen}${ANSI.bold}● ONLINE${ANSI.reset} ${ANSI.gray}(http://${cfg.server.host}:${cfg.server.port}${managedServerProc ? ', managed by panel' : ', background daemon'})${ANSI.reset}`
+    : cfg.server.autoStart
+    ? `${ANSI.cyan}◐ AUTO-START ON DEMAND${ANSI.reset} ${ANSI.gray}(http://${cfg.server.host}:${cfg.server.port} — or type ${ANSI.white}/start${ANSI.gray})${ANSI.reset}`
     : `${ANSI.gray}○ OFFLINE (type ${ANSI.white}/start${ANSI.gray} to launch local server)${ANSI.reset}`;
 
   console.log(`  ${ANSI.bold}Mode:${ANSI.reset}       ${modeBadge}`);
+  console.log(`  ${ANSI.bold}Execution:${ANSI.reset}  ${formatExecutionPolicyBadge(cfg.executionPolicy, cfg.executionPolicyConfirmed)}`);
   console.log(`  ${ANSI.bold}Model:${ANSI.reset}      ${cfg.model.name} ${modelStatus}`);
   console.log(`  ${ANSI.bold}Hardware:${ANSI.reset}   ${gpuDesc} | RAM: ${hw.system.totalRamGb} GB (${hw.system.freeRamGb} GB free)`);
   console.log(`  ${ANSI.bold}Safety:${ANSI.reset}     ${formatTrafficLight(plan.safety)}`);
@@ -237,7 +264,7 @@ async function renderDashboardHeader(managedServerProc = null) {
     `  ${ANSI.gray}────────────────────────────────────────────────────────────────────────────${ANSI.reset}`
   );
   console.log(
-    `  ${ANSI.dim}Type ${ANSI.reset}${ANSI.amber}/setup${ANSI.reset}${ANSI.dim} to configure, ${ANSI.reset}${ANSI.amber}/start${ANSI.reset}${ANSI.dim} to launch vision server, ${ANSI.reset}${ANSI.amber}/ide${ANSI.reset}${ANSI.dim} for IDE copy-paste, ${ANSI.reset}${ANSI.amber}/help${ANSI.reset}${ANSI.dim} for all commands.${ANSI.reset}\n`
+    `  ${ANSI.dim}Type ${ANSI.reset}${ANSI.amber}/quickstart${ANSI.reset}${ANSI.dim} (<10s setup), ${ANSI.reset}${ANSI.amber}/skill${ANSI.reset}${ANSI.dim} (install in IDEs), ${ANSI.reset}${ANSI.amber}/demo${ANSI.reset}${ANSI.dim} (live playground), ${ANSI.reset}${ANSI.amber}/help${ANSI.reset}${ANSI.dim} for all.${ANSI.reset}\n`
   );
 }
 
@@ -330,57 +357,185 @@ function askLine(readerOrRl, promptText) {
 }
 
 /**
- * Prints ready-to-copy-paste installation & execution instructions for AI coding IDEs.
+ * Prompts the user in Terminal to select how browser execution should operate:
+ *   1. 100% Foreground Live (`always-foreground`)
+ *   2. Task-Adaptive (`task-adaptive`)
+ *   3. Headless / Silent (`headless`)
+ */
+async function promptExecutionPolicy(rl, options = {}) {
+  const cfg = loadConfig();
+  if (options.presetPolicy) {
+    const normalized = normalizeExecutionPolicy(options.presetPolicy, 'always-foreground');
+    saveConfig({ executionPolicy: normalized, executionPolicyConfirmed: true });
+    const { syncMcpForPolicy } = require('../scripts/setup-skill');
+    syncMcpForPolicy(normalized, { quiet: true });
+    return normalized;
+  }
+
+  console.log(`\n${ANSI.amber}${ANSI.bold}── Browser Execution Visibility Policy ─────────────────────────────────────${ANSI.reset}`);
+  console.log(`  How would you like Web-Vision browser tasks to run?`);
+  console.log(
+    `    ${ANSI.brightGreen}[1]${ANSI.reset} ${ANSI.bold}100% Foreground Live (Recommended)${ANSI.reset} — Always open Chrome visible & focused`
+  );
+  console.log(`        on your screen with luminous ${ANSI.green}#10b981${ANSI.reset} green selection highlights.`);
+  console.log(
+    `    ${ANSI.gold}[2]${ANSI.reset} ${ANSI.bold}Task-Adaptive (Depends on the Task)${ANSI.reset} — Decide or ask per task whether to run`
+  );
+  console.log(`        in Foreground Live (for interactive QA/forms) or Background/Headless.`);
+  console.log(
+    `    ${ANSI.cyan}[3]${ANSI.reset} ${ANSI.bold}Headless / Silent Mode${ANSI.reset} — Always run silently in background (${ANSI.dim}--headless=true${ANSI.reset})`
+  );
+  console.log(`        without stealing window focus.`);
+
+  const defaultNum =
+    cfg.executionPolicy === 'task-adaptive' ? '2' : cfg.executionPolicy === 'headless' ? '3' : '1';
+  const ans = await askLine(rl, `\n  Choose execution policy [1/2/3] (default: ${defaultNum}): `);
+  const chosen = normalizeExecutionPolicy(ans || defaultNum, cfg.executionPolicy);
+
+  saveConfig({ executionPolicy: chosen, executionPolicyConfirmed: true });
+  const { syncMcpForPolicy } = require('../scripts/setup-skill');
+  syncMcpForPolicy(chosen, { quiet: true });
+
+  console.log(`  ${ANSI.brightGreen}[OK] Execution policy saved: ${chosen.toUpperCase()}${ANSI.reset}`);
+  return chosen;
+}
+
+/**
+ * Interactive Multi-IDE Skill Installer Wizard (/skill).
+ */
+async function runSkillInstallWizard(rl, options = {}) {
+  const { setupSkill } = require('../scripts/setup-skill');
+  const cfg = loadConfig();
+
+  console.log(`\n${ANSI.amber}${ANSI.bold}── Multi-IDE Portable Skill Installer ──────────────────────────────────────${ANSI.reset}`);
+  console.log(`  Installs Web-Vision Skill + Chrome DevTools MCP for:`);
+  console.log(`  ${ANSI.white}Cursor • Claude Code • OpenAI Codex • Windsurf • VS Code Copilot • Antigravity${ANSI.reset}\n`);
+  console.log(`    ${ANSI.brightGreen}[1]${ANSI.reset} ${ANSI.bold}Global Installation (Recommended)${ANSI.reset} — Available automatically across ALL projects`);
+  console.log(`    ${ANSI.gold}[2]${ANSI.reset} ${ANSI.bold}Specific Project Directory${ANSI.reset} — Install into a single repository path`);
+  console.log(`    ${ANSI.cyan}[3]${ANSI.reset} ${ANSI.bold}Both Global + Specific Project${ANSI.reset}`);
+
+  const scopeChoice = await askLine(rl, `\n  Select scope [1/2/3] (default: 1 - Global): `);
+  let scope = 'global';
+  let projectDir = process.cwd();
+
+  if (scopeChoice === '2' || scopeChoice === '3') {
+    scope = scopeChoice === '2' ? 'project' : 'both';
+    const rawDir = await askLine(rl, `  Target project directory (Enter for "${projectDir}"): `);
+    if (rawDir) {
+      projectDir = path.resolve(rawDir.trim().replace(/^["']|["']$/g, ''));
+    }
+  }
+
+  let policy = cfg.executionPolicy;
+  if (!cfg.executionPolicyConfirmed) {
+    policy = await promptExecutionPolicy(rl, options);
+  }
+
+  return setupSkill({
+    scope,
+    projectDir,
+    ide: options.ide || 'all',
+    executionPolicy: policy
+  });
+}
+
+/**
+ * <10-Second Zero-Wait Quickstart Flow (/quickstart or --quickstart).
+ */
+async function runQuickstartWizard(rl, options = {}) {
+  console.log(`\n${ANSI.gold}${ANSI.bold}============================================================================${ANSI.reset}`);
+  console.log(`${ANSI.gold}${ANSI.bold}  WEB-VISION v${pkg.version} — 10-SECOND ZERO-WAIT QUICKSTART${ANSI.reset}`);
+  console.log(`${ANSI.gold}${ANSI.bold}============================================================================${ANSI.reset}`);
+
+  const hw = evaluateHardwareProfile();
+  saveProfile(hw);
+  const plan = buildLlamaArgs(hw);
+  const gpuSummary = hw.gpu.primary
+    ? `[${hw.gpu.primary.vendor}] ${hw.gpu.primary.name} (${hw.gpu.primary.vramGb} GB VRAM)`
+    : `CPU-Only (${hw.system.logicalCores} threads -> ${hw.system.safeThreads} safe workers)`;
+
+  console.log(`\n  ${ANSI.bold}Hardware:${ANSI.reset} ${gpuSummary} | RAM: ${hw.system.totalRamGb} GB`);
+  console.log(`  ${ANSI.bold}Backend:${ANSI.reset}  ${ANSI.green}${hw.profile.backend.toUpperCase()}${ANSI.reset} | Safety: ${formatTrafficLight(plan.safety)}`);
+
+  const policy = options.autoYes && !options.presetPolicy
+    ? (saveConfig({ executionPolicy: 'always-foreground', executionPolicyConfirmed: true }).executionPolicy)
+    : await promptExecutionPolicy(rl, { presetPolicy: options.presetPolicy });
+
+  saveConfig({
+    mode: 'hybrid',
+    executionPolicy: policy,
+    executionPolicyConfirmed: true,
+    server: {
+      autoStart: true,
+      lazyProvision: true
+    }
+  });
+
+  const { setupSkill } = require('../scripts/setup-skill');
+  const scope = options.scope || (options.projectDir ? 'both' : 'global');
+  console.log('');
+  setupSkill({
+    scope,
+    projectDir: options.projectDir || process.cwd(),
+    ide: options.ide || 'all',
+    executionPolicy: policy
+  });
+
+  console.log(`\n${ANSI.brightGreen}${ANSI.bold}✓ Ready in seconds! No 1.7 GB wait or manual prompt required.${ANSI.reset}`);
+  console.log(`  • ${ANSI.bold}Watch 5s Live Demo:${ANSI.reset}   run ${ANSI.amber}npm run demo${ANSI.reset}`);
+  console.log(`  • ${ANSI.bold}Use in Any AI IDE:${ANSI.reset}    open Cursor, Claude Code, Codex, Windsurf, Copilot, or Antigravity`);
+  console.log(`                          and ask: ${ANSI.green}"Use web-vision to test https://example.com"${ANSI.reset}`);
+  console.log(`  • ${ANSI.bold}Zero Extra Terminal:${ANSI.reset}  ${ANSI.dim}llama-server (:5001) & Moondream 2 Q4_K auto-start on first visual step.${ANSI.reset}\n`);
+}
+
+/**
+ * Prints ready-to-use Skill acquisition & 1-line usage instructions for AI coding IDEs.
  */
 function printIdeCopyPasteInstructions() {
   const cfg = loadConfig();
-  const repoDir = PROJECT_ROOT;
 
   console.log(`\n${ANSI.amber}${ANSI.bold}============================================================================${ANSI.reset}`);
-  console.log(`${ANSI.amber}${ANSI.bold}  COPY-PASTE INSTRUCTIONS FOR AI CODING IDEs (HYBRID MODE)${ANSI.reset}`);
+  console.log(`${ANSI.amber}${ANSI.bold}  MULTI-IDE SKILL ACQUISITION & 1-LINE USAGE (ZERO GIANT PROMPT)${ANSI.reset}`);
   console.log(`${ANSI.amber}${ANSI.bold}============================================================================${ANSI.reset}\n`);
 
-  console.log(`${ANSI.bold}1. Copy & Paste to Auto-Install Web-Vision via your AI Coding IDE${ANSI.reset}`);
-  console.log(`${ANSI.gray}   (Works in Google Antigravity IDE / agy, Codex, Cursor, Claude Code, Windsurf, VS Code)${ANSI.reset}\n`);
+  console.log(`${ANSI.bold}1. Acquire Web-Vision as a Portable Skill in Any IDE (< 10 Seconds)${ANSI.reset}`);
+  console.log(`${ANSI.gray}   (Supports Cursor, Claude Code, OpenAI Codex, Windsurf, VS Code Copilot & Antigravity)${ANSI.reset}\n`);
   console.log(`${ANSI.green}----------------------------------------------------------------------------${ANSI.reset}`);
   console.log(
     [
-      'Clone https://github.com/Alves404/Web-Vision.git (or open the local Web-Vision folder),',
-      'detect my GPU/CPU/RAM hardware profile with `node src/hardware-detector.js`,',
-      'for Codex use the trusted project .codex/config.toml (see docs/CODEX.md), otherwise configure MCP via `npm run setup:mcp`,',
-      'install the matching hardware-accelerated llama.cpp engine via `npm run setup:engine`,',
-      'download the pinned official Moondream 2 Q4_K vision stack (`npm run download:models`),',
-      'verify everything with `npm run doctor`, and start the local vision server on port 5001.'
+      '# Option A — Universal Agent Skills CLI:',
+      'npx skills add Alves404/Web-Vision',
+      '',
+      '# Option B — Native Multi-IDE Quickstart (Global Skill + Non-Destructive MCP):',
+      'npx github:Alves404/Web-Vision --quickstart',
+      '',
+      '# (For OpenAI Codex project-scoped TOML pairing, see docs/CODEX.md or run npm run setup:codex)'
     ].join('\n')
   );
   console.log(`${ANSI.green}----------------------------------------------------------------------------${ANSI.reset}\n`);
 
-  console.log(`${ANSI.bold}2. Copy & Paste to Run Live Visual Web Automation (Up to 99% Token Savings)${ANSI.reset}`);
-  console.log(`${ANSI.gray}   (Active Mode: ${cfg.mode.toUpperCase()} | Local Endpoint: http://${cfg.server.host}:${cfg.server.port})${ANSI.reset}\n`);
+  console.log(`${ANSI.bold}2. Run Visual Browser QA in 1 Sentence (No 20-Line Prompt Needed!)${ANSI.reset}`);
+  console.log(
+    `${ANSI.gray}   (Policy: ${cfg.executionPolicy.toUpperCase()} | Auto-Start Endpoint: http://${cfg.server.host}:${cfg.server.port})${ANSI.reset}\n`
+  );
   console.log(`${ANSI.gold}----------------------------------------------------------------------------${ANSI.reset}`);
   console.log(
     [
-      `Act as an Autonomous Visual QA Pilot executing the Web-Vision Hybrid Protocol (${repoDir}).`,
-      'Target URL: [PASTE_TARGET_URL_HERE]',
+      '• Cursor / Antigravity / Windsurf / VS Code Copilot:',
+      '  "Use web-vision to test and complete the multi-step workflow at https://target-url.example"',
       '',
-      'MANDATORY FOREGROUND & ZERO-CLOUD-VISION-TOKEN DIRECTIVES:',
-      '1. NEVER execute in headless mode or background tabs. Open the page with',
-      '   `new_page({ url: "...", background: false })` and IMMEDIATELY run',
-      '   `select_page({ pageId, bringToFront: true })` and `resize_page({ pageId, width: 1280, height: 720 })`.',
-      '2. Inject `src/qa-task-runner.js` and `src/dom-extractor.js` into the active tab.',
-      '3. For each step: capture `./current_capture.png` locally, save window.extractDOMSnapshot(30) via evaluate_script filePath to `./current_dom.json`,',
-      '   and run local vision inference via:',
-      '   `node src/vision-bridge.js "./current_capture.png" "<goal>" --dom "./current_dom.json" --compact`',
-      '4. Stop on abstention or failed verification. Click validated targets live on screen using `window.highlightAndSelect` with verify: true',
-      '   and use explicit intent for submit or confirm with `window.advanceWithVisualFeedback`.',
-      '5. Do NOT dump answer keys in chat; output only concise 1-line progress logs per step.'
+      '• Claude Code:',
+      '  "/web-vision Complete and verify the registration flow at https://target-url.example"',
+      '',
+      '• OpenAI Codex:',
+      '  "Use $web-vision to verify the interactive form at https://target-url.example"'
     ].join('\n')
   );
   console.log(`${ANSI.gold}----------------------------------------------------------------------------${ANSI.reset}\n`);
 }
 
 /**
- * Handles theHardware Safety Traffic Light confirmation flow during custom or pinned model selection.
+ * Handles the Hardware Safety Traffic Light confirmation flow during custom or pinned model selection.
  * Returns { approved: boolean, forcedOverride: boolean, switchToOfficial: boolean }.
  */
 async function confirmHardwareSafety(rl, modelTitle, safety, cliForce = false) {
@@ -434,10 +589,6 @@ async function confirmHardwareSafety(rl, modelTitle, safety, cliForce = false) {
 
 /**
  * Interactive Model Selection Flow (/model and Step 3 of /setup):
- * Asks if the user has a preferred local AI.
- * - If NO: installs pinned official Moondream 2 Q4_K stack.
- * - If YES: lets them paste a download link (GGUF / HF repo) or local directory,
- *   verifies GPU/CPU/RAM compatibility, and downloads/links weights safely.
  */
 async function runModelSelectionWizard(rl, hwProfile, options = {}) {
   const cliForce = Boolean(options.force);
@@ -468,9 +619,9 @@ async function runModelSelectionWizard(rl, hwProfile, options = {}) {
 
     const dlNow = await askLine(
       rl,
-      `\n  Download/verify pinned Moondream 2 Q4_K weights in models/ now? [Y/n]: `
+      `\n  Download weights now? (Select "n" for instant setup — weights auto-download on 1st VLM query) [y/N]: `
     );
-    if (!/^n(?:o)?$/i.test(dlNow)) {
+    if (/^y(?:es)?$/i.test(dlNow)) {
       return installOfficialMoondream({ forcedOverride: gate.forcedOverride });
     }
 
@@ -487,7 +638,7 @@ async function runModelSelectionWizard(rl, hwProfile, options = {}) {
         forcedOverride: gate.forcedOverride
       }
     });
-    console.log(`  ${ANSI.green}[OK] Pinned Moondream 2 Q4_K configured. Run "npm run download:models" anytime.${ANSI.reset}`);
+    console.log(`  ${ANSI.green}[OK] Pinned Moondream 2 Q4_K configured (Lazy on-demand download active).${ANSI.reset}`);
     return { config: saved };
   }
 
@@ -729,7 +880,7 @@ async function runSetupWizard(rl, options = {}) {
     ? `[${hw.gpu.primary.vendor}] ${hw.gpu.primary.name} (${hw.gpu.primary.vramGb} GB VRAM)`
     : `CPU-Only (${hw.system.cpuModel})`;
 
-  console.log(`\n${ANSI.bold}Step 1/4 — Detected Host Hardware:${ANSI.reset}`);
+  console.log(`\n${ANSI.bold}Step 1/5 — Detected Host Hardware:${ANSI.reset}`);
   console.log(`  • OS / Arch:   ${hw.system.platform} (${hw.system.arch})`);
   console.log(`  • Processor:   ${hw.system.cpuModel} (${hw.system.logicalCores} threads -> ${hw.system.safeThreads} safe workers)`);
   console.log(`  • Memory:      ${hw.system.totalRamGb} GB RAM (${hw.system.freeRamGb} GB free)`);
@@ -737,11 +888,11 @@ async function runSetupWizard(rl, options = {}) {
   console.log(`  • Assigned:    ${ANSI.white}${hw.profile.tierName}${ANSI.reset} [Backend: ${ANSI.green}${hw.profile.backend.toUpperCase()}${ANSI.reset}]`);
 
   // 2. Mode Selection (Hybrid vs Standalone)
-  console.log(`\n${ANSI.bold}Step 2/4 — Select Operation Mode:${ANSI.reset}`);
+  console.log(`\n${ANSI.bold}Step 2/5 — Select Operation Mode:${ANSI.reset}`);
   console.log(
-    `  ${ANSI.gold}[1]${ANSI.reset} ${ANSI.bold}Hybrid Extension Mode (Recommended)${ANSI.reset} — Acts as local visual eyes for your`
+    `  ${ANSI.gold}[1]${ANSI.reset} ${ANSI.bold}Hybrid Skill Mode (Recommended)${ANSI.reset} — Acts as a portable local visual Skill for your`
   );
-  console.log(`      primary AI IDE (Antigravity, Codex, Cursor, Claude Code, Windsurf, Copilot).`);
+  console.log(`      primary AI IDE (Cursor, Claude Code, Codex, Windsurf, Copilot, Antigravity).`);
   console.log(`      ${ANSI.green}Eliminates cloud image uploads for up to 99% token savings.${ANSI.reset}`);
   console.log(
     `  ${ANSI.white}[2]${ANSI.reset} ${ANSI.bold}Standalone Local Mode${ANSI.reset} — 100% self-hosted local vision execution (0 cloud tokens).`
@@ -752,14 +903,14 @@ async function runSetupWizard(rl, options = {}) {
   let selectedIde = 'antigravity';
 
   if (selectedMode === 'hybrid') {
-    console.log(`\n  Which primary AI Coding IDE / CLI will Web-Vision extend?`);
-    console.log(`    [1] Google Antigravity IDE / agy CLI (Recommended)`);
+    console.log(`\n  Which primary AI Coding IDE / CLI do you use most? (Skill installs globally for all)`);
+    console.log(`    [1] Google Antigravity IDE / agy CLI`);
     console.log(`    [2] Cursor`);
     console.log(`    [3] Claude Code`);
     console.log(`    [4] Windsurf`);
     console.log(`    [5] VS Code (GitHub Copilot)`);
-    console.log("    [6] OpenAI Codex (CLI / IDE)");
-    const ideAns = await askLine(rl, `  Select IDE [1-6] (default: 1): `);
+    console.log(`    [6] OpenAI Codex (CLI / IDE)`);
+    const ideAns = await askLine(rl, `  Select primary IDE [1-6] (default: 1): `);
     const ideMap = {
       '1': 'antigravity',
       '2': 'cursor',
@@ -773,15 +924,19 @@ async function runSetupWizard(rl, options = {}) {
 
   saveConfig({ mode: selectedMode, primaryIde: selectedIde });
 
-  // 3. Local AI Model Selection
-  console.log(`\n${ANSI.bold}Step 3/4 — Local Vision AI Model Selection:${ANSI.reset}`);
+  // 3. Execution Visibility Policy
+  console.log(`\n${ANSI.bold}Step 3/5 — Browser Execution Visibility:${ANSI.reset}`);
+  const chosenPolicy = await promptExecutionPolicy(rl, options);
+
+  // 4. Local AI Model Selection
+  console.log(`\n${ANSI.bold}Step 4/5 — Local Vision AI Model Selection:${ANSI.reset}`);
   await runModelSelectionWizard(rl, hw, options);
 
-  // 4. Engine & Hybrid MCP Provisioning
-  console.log(`\n${ANSI.bold}Step 4/4 — Local Inference Engine & Hybrid MCP Setup:${ANSI.reset}`);
+  // 5. Engine & Hybrid Multi-IDE Skill Provisioning
+  console.log(`\n${ANSI.bold}Step 5/5 — Multi-IDE Skill, MCP & Inference Engine Setup:${ANSI.reset}`);
   if (selectedMode === 'hybrid') {
     const { setupMcp } = require('../scripts/setup-mcp');
-    setupMcp();
+    setupMcp(selectedIde, { executionPolicy: chosenPolicy, allIdes: selectedIde !== 'codex' });
   }
 
   const existingBin = resolveLlamaBinary();
@@ -790,17 +945,19 @@ async function runSetupWizard(rl, options = {}) {
   } else {
     const installEngAns = await askLine(
       rl,
-      `  Install hardware-matched llama.cpp engine (${hw.profile.backend.toUpperCase()}) into engine/ now? [Y/n]: `
+      `  Install llama.cpp engine (${hw.profile.backend.toUpperCase()}) now? (Enter "n" for lazy on-demand install) [y/N]: `
     );
-    if (!/^n(?:o)?$/i.test(installEngAns)) {
+    if (/^y(?:es)?$/i.test(installEngAns)) {
       const { setupEngine } = require('../scripts/setup-engine');
       await setupEngine({ backend: hw.profile.backend });
+    } else {
+      console.log(`  ${ANSI.cyan}[OK] Lazy engine auto-install enabled (will provision automatically on first VLM call).${ANSI.reset}`);
     }
   }
 
   console.log(`\n${ANSI.brightGreen}${ANSI.bold}✓ Setup complete! Configuration saved to config/web-vision.json.${ANSI.reset}`);
-  console.log(`  • Launch local server: type ${ANSI.amber}/start${ANSI.reset} (or run ${ANSI.amber}npm run start:auto${ANSI.reset})`);
-  console.log(`  • Copy IDE prompt:     type ${ANSI.amber}/ide${ANSI.reset}\n`);
+  console.log(`  • Live 5s playground:  type ${ANSI.amber}/demo${ANSI.reset} (or run ${ANSI.amber}npm run demo${ANSI.reset})`);
+  console.log(`  • IDE 1-line usage:    type ${ANSI.amber}/ide${ANSI.reset}\n`);
 }
 
 /**
@@ -826,14 +983,17 @@ async function startInteractivePanel(options = {}) {
 
   await renderDashboardHeader(managedServer);
 
-  // If first run (no config/web-vision.json yet), offer guided setup right away
+  // If first run (no config/web-vision.json yet), offer 10s Quickstart right away
   if (!hasSavedConfig() && process.stdin.isTTY) {
-    const runFirst = await askLine(
-      reader,
-      `  ${ANSI.gold}[First Run Detected]${ANSI.reset} Start the 1-minute guided Hybrid & Hardware setup now? [Y/n]: `
-    );
-    if (runFirst !== null && !/^n(?:o)?$/i.test(runFirst)) {
+    console.log(`  ${ANSI.gold}${ANSI.bold}[First Run Detected]${ANSI.reset} Choose how to start:`);
+    console.log(`    ${ANSI.brightGreen}[1]${ANSI.reset} ${ANSI.bold}10-Second Quickstart (Recommended)${ANSI.reset} — Instant Multi-IDE Skill + MCP (lazy 1.7 GB weights)`);
+    console.log(`    ${ANSI.amber}[2]${ANSI.reset} ${ANSI.bold}Full Guided Setup${ANSI.reset} — Configure custom GGUF / download weights upfront`);
+    console.log(`    ${ANSI.gray}[3]${ANSI.reset} Skip directly to CLI Panel`);
+    const runFirst = await askLine(reader, `\n  Select option [1/2/3] (default: 1 - Quickstart): `);
+    if (runFirst === '2') {
       await runSetupWizard(reader, options);
+    } else if (!runFirst || runFirst === '1') {
+      await runQuickstartWizard(reader, options);
     }
   }
 
@@ -872,6 +1032,33 @@ async function startInteractivePanel(options = {}) {
         case '/clear': {
           if (process.stdout.isTTY) process.stdout.write(ANSI.clearScreen);
           await renderDashboardHeader(managedServer);
+          break;
+        }
+
+        case '/quickstart': {
+          await runQuickstartWizard(reader, {
+            presetPolicy: cmdArgs[0] || null
+          });
+          break;
+        }
+
+        case '/skill': {
+          await runSkillInstallWizard(reader);
+          break;
+        }
+
+        case '/execution':
+        case '/visibility': {
+          await promptExecutionPolicy(reader, {
+            presetPolicy: cmdArgs[0] || null
+          });
+          console.log('');
+          break;
+        }
+
+        case '/demo': {
+          const { launchPlaygroundDemo } = require('../scripts/demo');
+          await launchPlaygroundDemo({ keepOpenMs: 25000 });
           break;
         }
 
@@ -957,7 +1144,6 @@ async function startInteractivePanel(options = {}) {
 
           const hw = evaluateHardwareProfile();
           const plan = buildLlamaArgs(hw, { config: cfg });
-          const llamaBin = resolveLlamaBinary();
           const allowForce = options.force || cmdArgs.includes('--force') || cfg.model.forcedOverride;
 
           if (plan.safety.blocked && !allowForce) {
@@ -969,54 +1155,17 @@ async function startInteractivePanel(options = {}) {
             }
           }
 
-          if (!llamaBin) {
-            console.log(`  ${ANSI.yellow}[!] llama-server binary not installed yet. Run /setup first.${ANSI.reset}\n`);
-            break;
-          }
-
-          const refreshedPlan = buildLlamaArgs(hw, { config: loadConfig() });
-          if (!refreshedPlan.modelFile || !fs.existsSync(refreshedPlan.modelFile)) {
-            console.log(`  ${ANSI.yellow}[!] Model weights not found at ${refreshedPlan.modelFile}. Run /setup first.${ANSI.reset}\n`);
-            break;
-          }
-
-          const libEnv = { ...process.env };
-          const engineDir = path.dirname(llamaBin);
-          if (os.platform() === 'linux') {
-            libEnv.LD_LIBRARY_PATH = libEnv.LD_LIBRARY_PATH
-              ? `${engineDir}:${libEnv.LD_LIBRARY_PATH}`
-              : engineDir;
-          } else if (os.platform() === 'darwin') {
-            libEnv.DYLD_LIBRARY_PATH = libEnv.DYLD_LIBRARY_PATH
-              ? `${engineDir}:${libEnv.DYLD_LIBRARY_PATH}`
-              : engineDir;
-          }
-
-          console.log(`  ${ANSI.amber}[>] Launching local vision server on http://${refreshedPlan.host}:${refreshedPlan.port}...${ANSI.reset}`);
-          const logPath = path.join(PROJECT_ROOT, 'llama-server.log');
-          const logFd = fs.openSync(logPath, 'a');
-
-          managedServer = spawn(llamaBin, refreshedPlan.args, {
-            cwd: PROJECT_ROOT,
-            env: libEnv,
-            stdio: ['ignore', logFd, logFd]
+          const { ensureServerRunning } = require('./server-daemon');
+          console.log(`  ${ANSI.amber}[>] Ensuring engine/weights & launching background vision server on http://${cfg.server.host}:${cfg.server.port}...${ANSI.reset}`);
+          const daemonRes = await ensureServerRunning({
+            config: loadConfig(),
+            force: allowForce,
+            allowLazyProvision: true
           });
 
-          managedServer.on('exit', () => {
-            managedServer = null;
-          });
-
-          // Wait briefly for server readiness
-          let ready = false;
-          for (let attempt = 0; attempt < 16; attempt += 1) {
-            await sleep(400);
-            ready = await probeServerOnline(refreshedPlan.host, refreshedPlan.port);
-            if (ready) break;
-          }
-
-          if (ready) {
+          if (daemonRes.online) {
             console.log(
-              `  ${ANSI.brightGreen}[OK] Vision server ONLINE at http://${refreshedPlan.host}:${refreshedPlan.port} (logs: llama-server.log)${ANSI.reset}\n`
+              `  ${ANSI.brightGreen}[OK] Vision server ONLINE at http://${daemonRes.host}:${daemonRes.port} (logs: llama-server.log)${ANSI.reset}\n`
             );
           } else {
             console.log(
@@ -1027,11 +1176,19 @@ async function startInteractivePanel(options = {}) {
         }
 
         case '/stop': {
+          let stoppedAny = false;
           if (managedServer) {
             stopManagedServer();
-            console.log(`  ${ANSI.green}[OK] Managed background vision server stopped.${ANSI.reset}\n`);
+            stoppedAny = true;
+          }
+          const { stopBackgroundServer } = require('./server-daemon');
+          const bgRes = stopBackgroundServer();
+          if (bgRes.stopped) stoppedAny = true;
+
+          if (stoppedAny) {
+            console.log(`  ${ANSI.green}[OK] Background vision server stopped.${ANSI.reset}\n`);
           } else {
-            console.log(`  ${ANSI.gray}[INFO] No server process is currently managed by this panel session.${ANSI.reset}\n`);
+            console.log(`  ${ANSI.gray}[INFO] No managed background vision server is currently tracked.${ANSI.reset}\n`);
           }
           break;
         }
@@ -1061,11 +1218,23 @@ async function startInteractivePanel(options = {}) {
 }
 
 /**
+ * Helper to extract `--flag <value>` from CLI args array.
+ */
+function readFlagValue(args, flagName) {
+  const idx = args.indexOf(flagName);
+  if (idx !== -1 && idx + 1 < args.length && !args[idx + 1].startsWith('--')) {
+    return args[idx + 1];
+  }
+  return null;
+}
+
+/**
  * Entry dispatcher supporting both non-interactive flags and interactive TUI mode.
  */
 async function runCliEntry(args = []) {
   const noAnim = args.includes('--no-anim');
   const force = args.includes('--force');
+  const autoYes = args.includes('--yes') || args.includes('-y');
 
   if (args.includes('--version') || args.includes('-v')) {
     console.log(`web-vision v${pkg.version}`);
@@ -1074,24 +1243,97 @@ async function runCliEntry(args = []) {
 
   if (args.includes('--help') || args.includes('-h')) {
     console.log(`
-Web-Vision CLI v${pkg.version} — Hybrid Local Vision Co-Processor & Control Panel
+Web-Vision CLI v${pkg.version} — Portable Multi-IDE Visual AI Skill & Control Panel
 
 Usage:
-  npm start                         Launch interactive agy-style CLI panel
+  npm start                                Launch interactive agy-style CLI panel
+  npm run quickstart                       10-second express setup (Skill + MCP + lazy weights)
+  npm run demo                             Launch 5-second local live browser playground
   node bin/web-vision.js [options]
 
 Options:
-  --setup         Run interactive Hybrid/Model/Hardware setup wizard
-  --hardware      Print detected GPU/CPU/RAM profile & Traffic Light verdict
-  --doctor        Run pre-flight environment diagnostics
-  --benchmark     Run hardware & 99% token-efficiency benchmark proof
-  --ide           Print copy-paste setup & automation prompts for AI IDEs
-  --start         Launch local vision server directly with adaptive tuning
-  --force         Allow bypassing RED hardware safety blocks (advanced users)
-  --no-anim       Skip ASCII entry boot animation
-  --version, -v   Show CLI version
-  --help, -h      Show this help message
+  --quickstart             10-second onboarding (Multi-IDE Skill + MCP + lazy model auto-start)
+  --install-skill          Install portable Web-Vision Skill across IDEs (Global by default)
+  --project <dir>          Target a specific project workspace for --install-skill or --quickstart
+  --scope <scope>          Skill installation scope: global (default), project, or both
+  --ide [<name>]           Print 1-line IDE Skill usage (or filter target IDE with --install-skill)
+  --execution <policy>     Set browser policy: always-foreground | task-adaptive | headless
+  --demo                   Launch local multi-step visual QA playground in Chrome
+  --setup                  Run full interactive Hybrid/Model/Hardware setup wizard
+  --hardware               Print detected GPU/CPU/RAM profile & Traffic Light verdict
+  --doctor                 Run pre-flight environment diagnostics
+  --benchmark              Run hardware & 99% token-efficiency benchmark proof
+  --start                  Launch local vision server directly with adaptive tuning
+  --stop                   Stop detached background local vision server
+  --yes, -y                Accept recommended defaults non-interactively
+  --force                  Allow bypassing RED hardware safety blocks (advanced users)
+  --no-anim                Skip ASCII entry boot animation
+  --version, -v            Show CLI version
+  --help, -h               Show this help message
 `);
+    return;
+  }
+
+  const execVal = readFlagValue(args, '--execution');
+  const projectVal = readFlagValue(args, '--project');
+  const scopeVal = readFlagValue(args, '--scope');
+  const ideVal = readFlagValue(args, '--ide');
+
+  if (args.includes('--quickstart')) {
+    await playIntroAnimation({ noAnim: noAnim || autoYes });
+    const qsReader = createPanelReader();
+    try {
+      await runQuickstartWizard(qsReader, {
+        presetPolicy: execVal,
+        projectDir: projectVal,
+        scope: scopeVal,
+        ide: ideVal,
+        autoYes
+      });
+    } finally {
+      qsReader.close();
+    }
+    return;
+  }
+
+  if (args.includes('--install-skill')) {
+    const { setupSkill } = require('../scripts/setup-skill');
+    if (execVal) {
+      saveConfig({
+        executionPolicy: normalizeExecutionPolicy(execVal, 'always-foreground'),
+        executionPolicyConfirmed: true
+      });
+    }
+    setupSkill({
+      scope: scopeVal || (projectVal ? 'project' : 'global'),
+      projectDir: projectVal || process.cwd(),
+      ide: ideVal || 'all',
+      executionPolicy: execVal || loadConfig().executionPolicy
+    });
+    return;
+  }
+
+  if (args.includes('--execution') && execVal) {
+    const normalized = normalizeExecutionPolicy(execVal, 'always-foreground');
+    saveConfig({ executionPolicy: normalized, executionPolicyConfirmed: true });
+    const { syncMcpForPolicy } = require('../scripts/setup-skill');
+    syncMcpForPolicy(normalized, { quiet: true });
+    console.log(`[OK] Execution policy updated to: ${normalized}`);
+    return;
+  }
+
+  if (args.includes('--demo')) {
+    const { launchPlaygroundDemo } = require('../scripts/demo');
+    await launchPlaygroundDemo({
+      smokeTest: args.includes('--smoke-test')
+    });
+    return;
+  }
+
+  if (args.includes('--stop')) {
+    const { stopBackgroundServer } = require('./server-daemon');
+    const res = stopBackgroundServer();
+    console.log(res.stopped ? `[OK] Stopped background server (PID ${res.pid}).` : '[INFO] No background server PID active.');
     return;
   }
 
@@ -1106,7 +1348,7 @@ Options:
     return;
   }
 
-  if (args.includes('--ide')) {
+  if (args.includes('--ide') && !ideVal) {
     printIdeCopyPasteInstructions();
     return;
   }
@@ -1136,14 +1378,14 @@ Options:
     await playIntroAnimation({ noAnim });
     const setupReader = createPanelReader();
     try {
-      await runSetupWizard(setupReader, { force });
+      await runSetupWizard(setupReader, { force, presetPolicy: execVal });
     } finally {
       setupReader.close();
     }
     return;
   }
 
-  await startInteractivePanel({ noAnim, force });
+  await startInteractivePanel({ noAnim, force, presetPolicy: execVal });
 }
 
 module.exports = {
@@ -1152,6 +1394,9 @@ module.exports = {
   playIntroAnimation,
   renderDashboardHeader,
   printIdeCopyPasteInstructions,
+  promptExecutionPolicy,
+  runQuickstartWizard,
+  runSkillInstallWizard,
   runSetupWizard,
   runModelSelectionWizard,
   startInteractivePanel,

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://alves404.github.io/Web-Vision/sitemap.xml

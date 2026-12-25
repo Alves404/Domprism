@@ -1,37 +1,77 @@
 ---
 name: web-vision
-description: Autonomous local vision QA and hybrid browser automation using Chrome DevTools MCP and Web-Vision's local vision server (Moondream 2 Q4_K or validated custom GGUF). Use when testing web portals, automating multi-step forms, or running visual browser workflows with up to 99% cloud token savings.
+description: Autonomous local vision QA and hybrid browser automation using Chrome DevTools MCP and Web-Vision's local vision engine (Moondream 2 Q4_K or validated custom GGUF). Use when testing web portals, filling or verifying multi-step forms, inspecting live UIs, or running visual browser workflows with up to 99% cloud token savings.
 ---
+# Web-Vision Portable Skill Protocol (Multi-IDE Hybrid Browser Automation)
 
-# Web-Vision Skill Protocol (Live Foreground Browser Execution)
+Replace `<SKILL_DIR>` below with this skill's directory path (for example `~/.agents/skills/web-vision`, `~/.claude/skills/web-vision`, `~/.cursor/skills/web-vision`, or `./skills/web-vision`).
 
-## Mandatory Instructions for AI Coding Assistants (Hybrid Mode)
+## 1. Preflight & User Execution Visibility Policy (Mandatory First Step)
 
-For Codex, verify the project MCP pairing in [docs/CODEX.md](../../../docs/CODEX.md).
+Run the zero-dependency preflight check first:
 
-1. **Zero Headless / Zero Background Mandate**:
-   - **NEVER** run browser tasks in headless mode, hidden background tabs, or terminal-only HTTP/curl scrapers.
-   - The user MUST watch the entire browser activity happening live on their monitor.
+```bash
+node "<SKILL_DIR>/scripts/wv-runner.js" preflight
+```
 
-2. **Environment & Server Verification**:
-   - Check `config/web-vision.json` (or run `npm run doctor`) to confirm Hybrid Mode, active model (default pinned `moondream2-q4_k.gguf` + `moondream2-mmproj-f16.gguf`), and hardware safety status.
-   - Ensure the local vision server is active at `http://127.0.0.1:5001` (or configured host/port).
-   - If not running, launch it via `npm run start:auto` (or via `/start` in `npm start`) inside the `Web-Vision` directory.
+Inspect `executionPolicy` and `executionPolicyConfirmed` in the JSON output:
 
-3. **Foreground Browser Navigation & Active Tab Focus**:
-   - Call `new_page({ url: "<target_url>", background: false })` to open the target activity in a visible foreground tab.
-   - **IMMEDIATELY** call `select_page({ pageId: <newPageId>, bringToFront: true })` to force the browser window and tab to the front of the user's screen.
-   - Call `resize_page({ pageId: <newPageId>, width: 1280, height: 720 })` to standardize viewport coordinates.
-   - Inject the live visual helper functions into the active tab via `evaluate_script({ pageId: <newPageId>, sourcePath: "<path_to_Web-Vision>/src/qa-task-runner.js", format: "script" })` and `evaluate_script({ pageId: <newPageId>, sourcePath: "<path_to_Web-Vision>/src/dom-extractor.js", format: "script" })`.
+1. **If `executionPolicyConfirmed` is `false` (First-Time Setup):**
+   - Ask the user **once** how they want Web-Vision browser tasks to run:
+     1. **100% Foreground Live (`always-foreground`)** — Always open Chrome visible on screen with `#10b981` green selection highlights.
+     2. **Task-Adaptive (`task-adaptive`)** — Decide or confirm per task whether to run in Foreground Live or Background/Headless.
+     3. **Headless / Silent (`headless`)** — Run silently in background/headless mode without stealing window focus.
+   - Persist their choice immediately:
+     ```bash
+     node "<SKILL_DIR>/scripts/wv-runner.js" set-policy <always-foreground|task-adaptive|headless>
+     ```
+2. **If `executionPolicy` is `"task-adaptive"`:**
+   - If the user's message already states a preference (e.g., *"show on screen" / "live" / "foreground"* vs. *"in background" / "headless" / "silent"*), follow it directly.
+   - Otherwise, briefly ask the user whether this specific task should run in **Foreground Live** or **Background / Headless** before opening the browser.
+3. **If `executionPolicy` is `"always-foreground"`:** Run in **Foreground Live** immediately.
+4. **If `executionPolicy` is `"headless"`:** Run in **Background / Headless** immediately.
 
-4. **Step Execution Loop (Per Step)**:
-   - Save `evaluate_script({ pageId, function: "() => window.extractDOMSnapshot(30)", filePath: domPath })` to the absolute path of `current_dom.json`.
-   - For navigation, probe `node src/vision-bridge.js - "Next" --dom current_dom.json --compact`. If a capture is required, continue with local vision.
-   - Use `take_screenshot({ pageId, filePath: imagePath })` with the absolute path of `current_capture.png`. For a fully visible region use the same container UID for both calls as described in docs/CODEX.md.
-   - Run `node src/vision-bridge.js current_capture.png "<goal>" --dom current_dom.json --compact`. Stop on abstention or conflict. Never return the image to chat.
-   - Await `window.highlightAndSelect(id, x, y, { verify: true, expectedText: targetText, visualDelayMs: 400, highlightColor: "#10b981" })` for validated selections.
-   - For navigation use `window.advanceWithVisualFeedback({ intent: "next", verify: true, visualDelayMs: 400 })`. Use submit, finish or confirm only when explicitly requested. Stop and inspect the page on failed verification. Reinject both helpers on a new document.
+## 2. Browser Tab Opening & Helper Injection (Chrome DevTools MCP)
 
-5. **Strict Output Directive (Action-First)**:
-   - **NEVER** write answer keys or dump full answers into the chat transcript.
-   - Output only concise single-line progress logs per step (e.g., `[OK] Step 1 completed on screen (Option B). Advancing...`).
+Use the `helpers.qaTaskRunner` and `helpers.domExtractor` absolute paths returned by `preflight`:
+
+- **Foreground Live Run:**
+  1. `new_page({ url: "<target_url>", background: false })`
+  2. `select_page({ pageId: <newPageId>, bringToFront: true })`
+  3. `resize_page({ pageId: <newPageId>, width: 1280, height: 720 })`
+- **Background / Headless Run:**
+  1. `new_page({ url: "<target_url>", background: true })` *(never call `bringToFront: true`)*
+  2. `resize_page({ pageId: <newPageId>, width: 1280, height: 720 })`
+- **Inject Browser Helpers (Re-inject after full page navigations):**
+  - `evaluate_script({ pageId: <newPageId>, sourcePath: "<helpers.qaTaskRunner>", format: "script" })`
+  - `evaluate_script({ pageId: <newPageId>, sourcePath: "<helpers.domExtractor>", format: "script" })`
+
+## 3. Zero-Cloud-Vision-Token Step Loop
+
+For each step (never upload full-resolution screenshots into cloud chat context):
+
+1. **Extract Compact DOM Snapshot:**
+   - Call `evaluate_script({ pageId, function: "() => window.extractDOMSnapshot(30)", filePath: "<abs_temp_dir>/current_dom.json" })`.
+2. **Try Zero-Latency DOM Fast-Path First (Navigation / Clear Actions):**
+   ```bash
+   node "<SKILL_DIR>/scripts/wv-runner.js" bridge - "<goal>" --dom "<abs_temp_dir>/current_dom.json" --compact
+   ```
+3. **Local Vision Fusion (When `reason` is `"capture_required"`):**
+   - Save screenshot locally: `take_screenshot({ pageId, filePath: "<abs_temp_dir>/current_capture.png" })`.
+   - Query local vision (`wv-runner.js` automatically boots the background `llama-server` on `:5001` and lazily downloads pinned Moondream 2 `Q4_K` weights on the first visual query if needed):
+     ```bash
+     node "<SKILL_DIR>/scripts/wv-runner.js" bridge "<abs_temp_dir>/current_capture.png" "<goal>" --dom "<abs_temp_dir>/current_dom.json" --compact
+     ```
+   - Check `ok` first. On `abstain`, stop and inspect a fresh DOM snapshot—never guess raw coordinates.
+4. **Execute Verified Interaction:**
+   - **Foreground Live:**
+     `evaluate_script({ pageId, function: "() => window.highlightAndSelect(id, x, y, { verify: true, expectedText, visualDelayMs: 400, highlightColor: '#10b981' })" })`
+   - **Background / Headless:**
+     `evaluate_script({ pageId, function: "() => window.highlightAndSelect(id, x, y, { verify: true, expectedText, silent: true, visualDelayMs: 0 })" })`
+   - **Step Progression:**
+     `evaluate_script({ pageId, function: "() => window.advanceWithVisualFeedback({ intent: 'next', verify: true, silent: <isBackground> })" })` *(use `submit`, `finish`, or `confirm` only when explicitly intended)*.
+
+## 4. Action-First Telemetry
+
+- Do **NOT** dump static answer keys into chat instead of interacting with the browser.
+- Emit concise 1-line progress updates per step (e.g., `[OK] Step 1 completed (Option B). Advancing...`).

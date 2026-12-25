@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.1.0] - 2026-12-25
+
+### Added
+- **Portable Multi-IDE Agent Skill Package (`skills/web-vision/SKILL.md`, `skills/web-vision/scripts/wv-runner.js`)**:
+  - Self-contained zero-dependency Skill bundle compatible out of the box with `npx skills add Alves404/Web-Vision` and usable from **any external project directory** without pasting a 20-line execution prompt.
+  - Added `scripts/setup-skill.js` (`npm run setup:skill`, `--install-skill`, `/skill`) generating native Skill/Rule bundles and **non-destructively merging** Chrome DevTools MCP entries across **Cursor** (`~/.cursor/skills`, `.cursor/rules/web-vision.mdc`), **Claude Code** (`~/.claude/skills`, `.mcp.json`), **OpenAI Codex** (`~/.codex/skills`, `.codex/config.toml`), **Windsurf** (`~/.codeium/windsurf/skills`, `.windsurf/rules/web-vision.md`), **VS Code Copilot** (`~/.copilot/skills`, `.github/skills`, `.vscode/mcp.json`), and **Google Antigravity (`agy`)** (`~/.agents/skills`, `mcp_config.json`).
+- **User-Controlled Execution Visibility Policy (`always-foreground`, `task-adaptive`, `headless`)**:
+  - Prompts the user in both Terminal (`/quickstart`, `/setup`, `/execution`, `--execution`) and IDE Skill (`wv-runner.js preflight` / `set-policy`) to choose **100% Foreground Live**, **Task-Adaptive (Per-Task)**, or **Silent Headless (`--headless=true`)**.
+  - Added `{ silent: true, visualDelayMs: 0 }` mode to `highlightAndSelect` in `src/qa-task-runner.js` for zero-focus-steal background and headless automation.
+- **10-Second Zero-Wait Quickstart, Detached Background Auto-Start & Lazy Provisioning (`src/server-daemon.js`)**:
+  - Added `npm run quickstart` (`--quickstart`, `/quickstart`) completing Multi-IDE Skill + MCP setup in under 10 seconds while deferring the 1.7 GB model download until the first visual VLM step (DOM Fast-Path works immediately in `0 ms`).
+  - `src/vision-bridge.js` now automatically spawns `llama-server` as a detached background daemon (`~/.web-vision/llama-server.pid`) and lazily provisions the hardware-matched `llama.cpp` engine + pinned Moondream 2 `Q4_K` weights (strictly enforcing the Hardware Safety Traffic Light and keeping `stdout` JSON clean).
+- **Animated Hero Visual Demo & 5-Second Local Playground (`docs/assets/hero-live-demo.svg`, `scripts/demo.js`, `docs/demo/playground.html`)**:
+  - Added split-screen animated SVG demonstration at the top of `README.md` plus `npm run demo` (`/demo`, `--demo`) launching an offline 3-step `#10b981` auto-pilot playground in 5 seconds.
+
+### Changed
+- **Global Runtime Pointer (`~/.web-vision/runtime.json` in `src/config-store.js`)**:
+  - Links globally installed Skills running in external repositories back to the active Web-Vision core installation and persisted user execution policy.
+- **Updated Pre-Flight Doctor & One-Line Installers (`scripts/doctor.js`, `scripts/install.sh`, `scripts/install.ps1`)**:
+  - `doctor.js` now validates all three Execution Visibility policies, lazy provisioning status, and Multi-IDE Skill installations; one-line installers now default to `<10s` `--quickstart` (with `WEB_VISION_FULL=1` available for upfront 1.7 GB downloads).
+
+---
+
 ## [2.0.0] - 2026-12-13
 
 ### Added

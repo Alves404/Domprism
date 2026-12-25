@@ -2,7 +2,9 @@
  * Web-Vision Configuration Store & Pinned Official Model Registry
  *
  * Manages persistent Hybrid / Standalone mode settings, primary AI IDE pairing,
- * and active local vision model paths in config/web-vision.json.
+ * Execution Visibility policies (always-foreground, task-adaptive, headless),
+ * global runtime pointer (~/.web-vision/runtime.json), and active local vision
+ * model paths in config/web-vision.json.
  *
  * Zero external npm dependencies. Compatible with Linux, macOS, and Windows.
  */
@@ -46,16 +48,40 @@ const SUPPORTED_IDES = Object.freeze([
   'windsurf',
   'vscode-copilot'
 ]);
+const SUPPORTED_EXECUTION_POLICIES = Object.freeze([
+  'always-foreground',
+  'task-adaptive',
+  'headless'
+]);
+
+/**
+ * Resolves effective home directory (honoring WEB_VISION_HOME for isolated testing).
+ */
+function resolveHomeDir(homeOverride = null) {
+  return homeOverride || process.env.WEB_VISION_HOME || os.homedir();
+}
+
+/**
+ * Resolves ~/.web-vision global runtime directory and pointer file path.
+ */
+function getGlobalRuntimeDir(homeOverride = null) {
+  return path.join(resolveHomeDir(homeOverride), '.web-vision');
+}
+
+function getGlobalRuntimePath(homeOverride = null) {
+  return path.join(getGlobalRuntimeDir(homeOverride), 'runtime.json');
+}
 
 /**
  * Expands leading ~ to the user's home directory across POSIX and Windows.
  */
-function expandHome(inputPath) {
+function expandHome(inputPath, homeOverride = null) {
   if (!inputPath || typeof inputPath !== 'string') return inputPath;
   const trimmed = inputPath.trim().replace(/^["']|["']$/g, '');
-  if (trimmed === '~') return os.homedir();
+  const home = resolveHomeDir(homeOverride);
+  if (trimmed === '~') return home;
   if (trimmed.startsWith('~/') || trimmed.startsWith('~\\')) {
-    return path.join(os.homedir(), trimmed.slice(2));
+    return path.join(home, trimmed.slice(2));
   }
   return trimmed;
 }
@@ -87,16 +113,38 @@ function toPortablePath(targetPath, rootDir = PROJECT_ROOT) {
 }
 
 /**
+ * Normalizes user-supplied execution policy aliases to canonical policy strings.
+ */
+function normalizeExecutionPolicy(value, fallback = 'always-foreground') {
+  if (!value || typeof value !== 'string') return fallback;
+  const clean = value.trim().toLowerCase();
+  if (['1', 'foreground', 'always-foreground', 'fg', 'live'].includes(clean)) {
+    return 'always-foreground';
+  }
+  if (['2', 'adaptive', 'task-adaptive', 'task', 'contextual', 'auto', 'ask'].includes(clean)) {
+    return 'task-adaptive';
+  }
+  if (['3', 'headless', 'background', 'bg', 'silent'].includes(clean)) {
+    return 'headless';
+  }
+  return SUPPORTED_EXECUTION_POLICIES.includes(clean) ? clean : fallback;
+}
+
+/**
  * Returns a fresh default configuration object.
  */
 function getDefaultConfig() {
   return {
-    version: '2.0.0',
+    version: '2.1.0',
     mode: 'hybrid',
     primaryIde: 'antigravity',
+    executionPolicy: 'always-foreground',
+    executionPolicyConfirmed: false,
     server: {
       host: '127.0.0.1',
-      port: 5001
+      port: 5001,
+      autoStart: true,
+      lazyProvision: true
     },
     model: {
       source: OFFICIAL_MODEL.id,
@@ -119,6 +167,8 @@ function normalizeConfig(raw = {}) {
   const base = getDefaultConfig();
   const mode = SUPPORTED_MODES.includes(raw.mode) ? raw.mode : base.mode;
   const primaryIde = raw.primaryIde || base.primaryIde;
+  const executionPolicy = normalizeExecutionPolicy(raw.executionPolicy, base.executionPolicy);
+  const executionPolicyConfirmed = Boolean(raw.executionPolicyConfirmed);
 
   const serverRaw = raw.server && typeof raw.server === 'object' ? raw.server : {};
   const portNum = parseInt(serverRaw.port, 10);
@@ -127,13 +177,17 @@ function normalizeConfig(raw = {}) {
   const isOfficial = !modelRaw.source || modelRaw.source === OFFICIAL_MODEL.id;
 
   return {
-    version: '2.0.0',
+    version: '2.1.0',
     mode,
     primaryIde,
+    executionPolicy,
+    executionPolicyConfirmed,
     updatedAt: raw.updatedAt || null,
     server: {
       host: typeof serverRaw.host === 'string' && serverRaw.host.trim() ? serverRaw.host.trim() : base.server.host,
-      port: Number.isFinite(portNum) && portNum > 0 && portNum < 65536 ? portNum : base.server.port
+      port: Number.isFinite(portNum) && portNum > 0 && portNum < 65536 ? portNum : base.server.port,
+      autoStart: serverRaw.autoStart !== undefined ? Boolean(serverRaw.autoStart) : base.server.autoStart,
+      lazyProvision: serverRaw.lazyProvision !== undefined ? Boolean(serverRaw.lazyProvision) : base.server.lazyProvision
     },
     model: {
       source: isOfficial ? OFFICIAL_MODEL.id : modelRaw.source,
@@ -170,11 +224,69 @@ function hasSavedConfig(configFile = CONFIG_PATH) {
 }
 
 /**
- * Loads config/web-vision.json (returning normalized defaults if not created yet).
+ * Loads global runtime metadata from ~/.web-vision/runtime.json if present.
+ */
+function loadGlobalRuntime(homeOverride = null) {
+  const runtimePath = getGlobalRuntimePath(homeOverride);
+  if (!fs.existsSync(runtimePath)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(runtimePath, 'utf8'));
+  } catch (err) {
+    return null;
+  }
+}
+
+/**
+ * Syncs global runtime pointer (~/.web-vision/runtime.json) so portable Skills
+ * running from external repositories can locate Web-Vision and user execution preferences.
+ */
+function syncGlobalRuntime(config, options = {}) {
+  const cfg = normalizeConfig(config || {});
+  const runtimePath = getGlobalRuntimePath(options.homeDir || null);
+  const runtimeDir = path.dirname(runtimePath);
+  const installRoot = options.installRoot || PROJECT_ROOT;
+
+  try {
+    if (!fs.existsSync(runtimeDir)) {
+      fs.mkdirSync(runtimeDir, { recursive: true });
+    }
+    const existing = loadGlobalRuntime(options.homeDir || null) || {};
+    const payload = {
+      ...existing,
+      version: '2.1.0',
+      installRoot,
+      mode: cfg.mode,
+      primaryIde: cfg.primaryIde,
+      executionPolicy: cfg.executionPolicy,
+      executionPolicyConfirmed: cfg.executionPolicyConfirmed,
+      server: cfg.server,
+      updatedAt: new Date().toISOString()
+    };
+    fs.writeFileSync(runtimePath, JSON.stringify(payload, null, 2) + '\n', 'utf8');
+    return payload;
+  } catch (err) {
+    return null;
+  }
+}
+
+/**
+ * Loads config/web-vision.json (falling back to global runtime executionPolicy if local config is absent).
  */
 function loadConfig(configFile = CONFIG_PATH) {
   if (!fs.existsSync(configFile)) {
-    return getDefaultConfig();
+    const def = getDefaultConfig();
+    if (configFile === CONFIG_PATH) {
+      const globalRt = loadGlobalRuntime();
+      if (globalRt && globalRt.executionPolicy) {
+        return normalizeConfig({
+          ...def,
+          executionPolicy: globalRt.executionPolicy,
+          executionPolicyConfirmed: Boolean(globalRt.executionPolicyConfirmed),
+          server: { ...def.server, ...(globalRt.server || {}) }
+        });
+      }
+    }
+    return def;
   }
   try {
     const rawText = fs.readFileSync(configFile, 'utf8');
@@ -187,8 +299,9 @@ function loadConfig(configFile = CONFIG_PATH) {
 
 /**
  * Merges updates into the active config and persists to disk.
+ * When saving to the primary CONFIG_PATH, also mirrors runtime pointer to ~/.web-vision/runtime.json.
  */
-function saveConfig(updates = {}, configFile = CONFIG_PATH) {
+function saveConfig(updates = {}, configFile = CONFIG_PATH, options = {}) {
   const existing = loadConfig(configFile);
   const merged = normalizeConfig({
     ...existing,
@@ -209,6 +322,11 @@ function saveConfig(updates = {}, configFile = CONFIG_PATH) {
     fs.mkdirSync(dir, { recursive: true });
   }
   fs.writeFileSync(configFile, JSON.stringify(merged, null, 2) + '\n', 'utf8');
+
+  if (configFile === CONFIG_PATH && options.syncGlobal !== false) {
+    syncGlobalRuntime(merged, options);
+  }
+
   return merged;
 }
 
@@ -245,6 +363,13 @@ module.exports = {
   OFFICIAL_MODEL,
   SUPPORTED_MODES,
   SUPPORTED_IDES,
+  SUPPORTED_EXECUTION_POLICIES,
+  resolveHomeDir,
+  getGlobalRuntimeDir,
+  getGlobalRuntimePath,
+  loadGlobalRuntime,
+  syncGlobalRuntime,
+  normalizeExecutionPolicy,
   expandHome,
   resolveStoredPath,
   toPortablePath,

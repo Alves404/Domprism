@@ -357,11 +357,41 @@ async function analyzeImageAndDom(imagePath, userPrompt, domFilePath, options = 
     try {
       result = await queryRunningServer(resolvedImg, formattedPrompt, { ...options, imageBytes, config: cfg, host, port });
     } catch (serverErr) {
-      try {
-        result = await queryDirectCli(resolvedImg, formattedPrompt, rootDir, cfg);
-      } catch (cliErr) {
-        throw new Error('Local inference failed. Check npm run start:auto. HTTP: ' + serverErr.message +
-          ' CLI: ' + cliErr.message);
+      let recoveredViaDaemon = false;
+      const shouldAutoStart = options.autoStart !== false && cfg.server && cfg.server.autoStart !== false;
+      if (shouldAutoStart) {
+        try {
+          const { ensureServerRunning } = require('./server-daemon');
+          const daemonState = await ensureServerRunning({
+            config: cfg,
+            host,
+            port,
+            rootDir,
+            allowLazyProvision: options.lazyProvision !== false && cfg.server.lazyProvision !== false,
+            customSpawner: options.serverSpawner
+          });
+          if (daemonState && daemonState.online) {
+            result = await queryRunningServer(resolvedImg, formattedPrompt, {
+              ...options,
+              imageBytes,
+              config: cfg,
+              host,
+              port
+            });
+            recoveredViaDaemon = true;
+          }
+        } catch (daemonErr) {
+          serverErr = new Error(`${serverErr.message} (auto-start: ${daemonErr.message})`);
+        }
+      }
+
+      if (!recoveredViaDaemon) {
+        try {
+          result = await queryDirectCli(resolvedImg, formattedPrompt, rootDir, cfg);
+        } catch (cliErr) {
+          throw new Error('Local inference failed. Check npm run start:auto. HTTP: ' + serverErr.message +
+            ' CLI: ' + cliErr.message);
+        }
       }
     }
   }
@@ -407,18 +437,20 @@ if (require.main === module) {
   const args = process.argv.slice(2);
   if (args.length < 1 || args.includes('--help') || args.includes('-h')) {
     console.log(`
-Web-Vision Local Bridge v2.0 (Hybrid & Standalone Token-Saver)
+Web-Vision Local Bridge v2.1 (Hybrid & Standalone Token-Saver)
 Usage:
   node src/vision-bridge.js <screenshot.jpg|png> "<goal/question>" [options]
 
 Options:
-  -                 Use instead of the screenshot for a DOM-only navigation probe
-  --dom <path>      Path to compact DOM elements JSON file
-  --port <number>   Port of running local vision server (default: from config or 5001)
-  --host <string>   Host of running local vision server (default: 127.0.0.1)
-  --compact         Print only the decision, source and elapsed time
-  --force-vision    Bypass DOM fast-path heuristic and force local VLM query
-  --help            Show this help message
+  -                    Use instead of the screenshot for a DOM-only navigation probe
+  --dom <path>         Path to compact DOM elements JSON file
+  --port <number>      Port of running local vision server (default: from config or 5001)
+  --host <string>      Host of running local vision server (default: 127.0.0.1)
+  --compact            Print only the decision, source and elapsed time
+  --force-vision       Bypass DOM fast-path heuristic and force local VLM query
+  --no-autostart       Disable automatic detached background server startup
+  --no-lazy-download   Disable on-demand engine/model provisioning
+  --help               Show this help message
 `);
     process.exit(args.includes('--help') || args.includes('-h') ? 0 : 1);
   }
@@ -429,6 +461,8 @@ Options:
   let customHost = null;
   let forceVision = false;
   let compact = false;
+  let autoStart = true;
+  let lazyProvision = true;
   const promptParts = [];
 
   for (let i = 1; i < args.length; i += 1) {
@@ -445,6 +479,10 @@ Options:
       compact = true;
     } else if (args[i] === '--force-vision') {
       forceVision = true;
+    } else if (args[i] === '--no-autostart') {
+      autoStart = false;
+    } else if (args[i] === '--no-lazy-download') {
+      lazyProvision = false;
     } else {
       promptParts.push(args[i]);
     }
@@ -453,7 +491,9 @@ Options:
   analyzeImageAndDom(imgPath, promptParts.join(' '), domFile, {
     port: customPort,
     host: customHost,
-    forceVision
+    forceVision,
+    autoStart,
+    lazyProvision
   })
     .then((output) => {
       if (compact) {

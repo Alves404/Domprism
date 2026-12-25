@@ -1,7 +1,7 @@
 {
   "name": "web-vision",
-  "version": "2.0.0",
-  "description": "Ultra-low-hardware, hybrid local visual AI co-processor and DOM-fusion browser automation engine delivering up to 99% cloud token savings across Linux, Windows, and macOS.",
+  "version": "2.1.0",
+  "description": "Ultra-low-hardware, hybrid local visual AI co-processor and portable multi-IDE Agent Skill delivering up to 99% cloud token savings across Linux, Windows, and macOS.",
   "main": "src/vision-bridge.js",
   "bin": {
     "web-vision": "bin/web-vision.js"
@@ -9,12 +9,15 @@
   "scripts": {
     "start": "node bin/web-vision.js",
     "panel": "node bin/web-vision.js",
+    "quickstart": "node bin/web-vision.js --quickstart",
     "setup": "node bin/web-vision.js --setup",
+    "setup:skill": "node scripts/setup-skill.js",
     "setup:codex": "node scripts/setup-mcp.js --codex",
     "setup:mcp": "node scripts/setup-mcp.js",
     "setup:engine": "node scripts/setup-engine.js",
     "download:models": "node scripts/download-models.js",
     "setup:all": "node scripts/setup-mcp.js && node scripts/setup-engine.js && node scripts/download-models.js",
+    "demo": "node scripts/demo.js",
     "doctor": "node scripts/doctor.js",
     "detect": "node src/hardware-detector.js",
     "start:auto": "node src/hardware-detector.js --launch",
@@ -23,15 +26,22 @@
     "test": "node scripts/test-suite.js"
   },
   "keywords": [
+    "web-vision",
+    "open-source",
     "moondream",
     "vision-ai",
     "hybrid-ai",
+    "agent-skills",
     "qa-automation",
+    "browser-automation",
     "token-optimization",
     "hardware-detection",
     "low-vram",
     "antigravity",
     "codex",
+    "cursor",
+    "claude-code",
+    "windsurf",
     "mcp",
     "chrome-devtools",
     "visual-testing",
@@ -42,6 +52,10 @@
   ],
   "author": "Joao Vitor Alves (@Alves404)",
   "license": "AGPL-3.0-only",
+  "homepage": "https://github.com/Alves404/Web-Vision#readme",
+  "bugs": {
+    "url": "https://github.com/Alves404/Web-Vision/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/Alves404/Web-Vision.git"
