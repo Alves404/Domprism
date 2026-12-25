@@ -1,5 +1,5 @@
 /**
- * Web-Vision Model Manager & Hardware Safety Verifier
+ * Domprism Model Manager & Hardware Safety Verifier
  *
  * Implements:
  * 1. Locked-by-default installation of the official Moondream 2 Q4_K vision stack
@@ -32,7 +32,7 @@ const {
   saveConfig
 } = require('./config-store');
 
-const USER_AGENT = 'Web-Vision-Model-Manager/2.0 (+https://github.com/Alves404/Web-Vision)';
+const USER_AGENT = 'Domprism-Model-Manager/2.0 (+https://github.com/Alves404/Domprism)';
 
 /**
  * Formats byte counts into human-readable MB / GB strings.

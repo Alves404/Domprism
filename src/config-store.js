@@ -1,10 +1,10 @@
 /**
- * Web-Vision Configuration Store & Pinned Official Model Registry
+ * Domprism Configuration Store & Pinned Official Model Registry
  *
  * Manages persistent Hybrid / Standalone mode settings, primary AI IDE pairing,
  * Execution Visibility policies (always-foreground, task-adaptive, headless),
- * global runtime pointer (~/.web-vision/runtime.json), and active local vision
- * model paths in config/web-vision.json.
+ * global runtime pointer (~/.domprism/runtime.json), and active local vision
+ * model paths in config/domprism.json.
  *
  * Zero external npm dependencies. Compatible with Linux, macOS, and Windows.
  */
@@ -17,7 +17,7 @@ const path = require('path');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const CONFIG_DIR = path.join(PROJECT_ROOT, 'config');
-const CONFIG_PATH = path.join(CONFIG_DIR, 'web-vision.json');
+const CONFIG_PATH = path.join(CONFIG_DIR, 'domprism.json');
 
 /**
  * Official pinned Moondream 2 Q4_K stack — validated for high QA precision
@@ -55,17 +55,17 @@ const SUPPORTED_EXECUTION_POLICIES = Object.freeze([
 ]);
 
 /**
- * Resolves effective home directory (honoring WEB_VISION_HOME for isolated testing).
+ * Resolves effective home directory (honoring DOMPRISM_HOME / legacy WEB_VISION_HOME for isolated testing).
  */
 function resolveHomeDir(homeOverride = null) {
-  return homeOverride || process.env.WEB_VISION_HOME || os.homedir();
+  return homeOverride || process.env.DOMPRISM_HOME || process.env.WEB_VISION_HOME || os.homedir();
 }
 
 /**
- * Resolves ~/.web-vision global runtime directory and pointer file path.
+ * Resolves ~/.domprism global runtime directory and pointer file path.
  */
 function getGlobalRuntimeDir(homeOverride = null) {
-  return path.join(resolveHomeDir(homeOverride), '.web-vision');
+  return path.join(resolveHomeDir(homeOverride), '.domprism');
 }
 
 function getGlobalRuntimePath(homeOverride = null) {
@@ -135,7 +135,7 @@ function normalizeExecutionPolicy(value, fallback = 'always-foreground') {
  */
 function getDefaultConfig() {
   return {
-    version: '2.1.0',
+    version: '2.2.0',
     mode: 'hybrid',
     primaryIde: 'antigravity',
     executionPolicy: 'always-foreground',
@@ -177,7 +177,7 @@ function normalizeConfig(raw = {}) {
   const isOfficial = !modelRaw.source || modelRaw.source === OFFICIAL_MODEL.id;
 
   return {
-    version: '2.1.0',
+    version: '2.2.0',
     mode,
     primaryIde,
     executionPolicy,
@@ -224,7 +224,7 @@ function hasSavedConfig(configFile = CONFIG_PATH) {
 }
 
 /**
- * Loads global runtime metadata from ~/.web-vision/runtime.json if present.
+ * Loads global runtime metadata from ~/.domprism/runtime.json if present.
  */
 function loadGlobalRuntime(homeOverride = null) {
   const runtimePath = getGlobalRuntimePath(homeOverride);
@@ -237,8 +237,8 @@ function loadGlobalRuntime(homeOverride = null) {
 }
 
 /**
- * Syncs global runtime pointer (~/.web-vision/runtime.json) so portable Skills
- * running from external repositories can locate Web-Vision and user execution preferences.
+ * Syncs global runtime pointer (~/.domprism/runtime.json) so portable Skills
+ * running from external repositories can locate Domprism and user execution preferences.
  */
 function syncGlobalRuntime(config, options = {}) {
   const cfg = normalizeConfig(config || {});
@@ -253,7 +253,7 @@ function syncGlobalRuntime(config, options = {}) {
     const existing = loadGlobalRuntime(options.homeDir || null) || {};
     const payload = {
       ...existing,
-      version: '2.1.0',
+      version: '2.2.0',
       installRoot,
       mode: cfg.mode,
       primaryIde: cfg.primaryIde,
@@ -270,7 +270,7 @@ function syncGlobalRuntime(config, options = {}) {
 }
 
 /**
- * Loads config/web-vision.json (falling back to global runtime executionPolicy if local config is absent).
+ * Loads config/domprism.json (falling back to global runtime executionPolicy if local config is absent).
  */
 function loadConfig(configFile = CONFIG_PATH) {
   if (!fs.existsSync(configFile)) {
@@ -299,7 +299,7 @@ function loadConfig(configFile = CONFIG_PATH) {
 
 /**
  * Merges updates into the active config and persists to disk.
- * When saving to the primary CONFIG_PATH, also mirrors runtime pointer to ~/.web-vision/runtime.json.
+ * When saving to the primary CONFIG_PATH, also mirrors runtime pointer to ~/.domprism/runtime.json.
  */
 function saveConfig(updates = {}, configFile = CONFIG_PATH, options = {}) {
   const existing = loadConfig(configFile);

@@ -1,5 +1,5 @@
 /**
- * Web-Vision Interactive Terminal Panel (Inspired by Google Antigravity `agy` CLI)
+ * Domprism Interactive Terminal Panel (Inspired by Google Antigravity `agy` CLI)
  *
  * Pure Node.js (zero external npm dependencies) TUI featuring:
  * - Animated ASCII boot sequence (skippable on keypress, disabled on --no-anim / non-TTY)
@@ -70,16 +70,16 @@ const ANSI = {
 };
 
 const ASCII_LOGO_LINES = [
-  ' __        __   _        __     ___     _             ',
-  ' \\ \\      / /__| |__     \\ \\   / (_)___(_) ___  _ __  ',
-  '  \\ \\ /\\ / / _ \\ \'_ \\ ____\\ \\ / /| / __| |/ _ \\| \'_ \\ ',
-  '   \\ V  V /  __/ |_) |_____\\ V / | \\__ \\ | (_) | | | |',
-  '    \\_/\\_/ \\___|_.__/       \\_/  |_|___/_|\\___/|_| |_|'
+  ' ____   ___  __  __ ____  ____  ___ ____  __  __ ',
+  '|  _ \\ / _ \\|  \\/  |  _ \\|  _ \\|_ _/ ___||  \\/  |',
+  '| | | | | | | |\\/| | |_) | |_) || |\\___ \\| |\\/| |',
+  '| |_| | |_| | |  | |  __/|  _ < | | ___) | |  | |',
+  '|____/ \\___/|_|  |_|_|   |_| \\_\\___|____/|_|  |_|'
 ];
 
 const SLASH_COMMANDS = [
   { cmd: '/quickstart', desc: '10-second express onboarding (Multi-IDE Skill + MCP + lazy model auto-start)' },
-  { cmd: '/skill', desc: 'Install Web-Vision Skill into Cursor, Claude Code, Codex, Windsurf, Copilot & agy' },
+  { cmd: '/skill', desc: 'Install Domprism Skill into Cursor, Claude Code, Codex, Windsurf, Copilot & agy' },
   { cmd: '/execution', desc: 'Choose browser visibility (100% Foreground Live, Task-Adaptive, or Headless)' },
   { cmd: '/demo', desc: 'Launch 5-second local multi-step visual browser playground' },
   { cmd: '/setup', desc: 'Run full guided wizard (Mode, Visibility, Pinned/Custom GGUF, Engine & MCP)' },
@@ -218,7 +218,7 @@ async function renderDashboardHeader(managedServerProc = null) {
     console.log(`  ${palette.logo[i]}${ANSI.bold}${ASCII_LOGO_LINES[i]}${ANSI.reset}`);
   }
   console.log(
-    `  ${ANSI.bold}Web-Vision CLI v${pkg.version}${ANSI.reset} ${ANSI.gray}| AGPL-3.0 + Apache-2.0 | Multi-IDE Hybrid Vision Skill & Panel${ANSI.reset}`
+    `  ${ANSI.bold}Domprism CLI v${pkg.version}${ANSI.reset} ${ANSI.gray}| AGPL-3.0 + Apache-2.0 | Multi-IDE Hybrid Vision Skill & Panel${ANSI.reset}`
   );
   console.log(
     `  ${ANSI.gray}────────────────────────────────────────────────────────────────────────────${ANSI.reset}`
@@ -373,7 +373,7 @@ async function promptExecutionPolicy(rl, options = {}) {
   }
 
   console.log(`\n${ANSI.amber}${ANSI.bold}── Browser Execution Visibility Policy ─────────────────────────────────────${ANSI.reset}`);
-  console.log(`  How would you like Web-Vision browser tasks to run?`);
+  console.log(`  How would you like Domprism browser tasks to run?`);
   console.log(
     `    ${ANSI.brightGreen}[1]${ANSI.reset} ${ANSI.bold}100% Foreground Live (Recommended)${ANSI.reset} — Always open Chrome visible & focused`
   );
@@ -408,7 +408,7 @@ async function runSkillInstallWizard(rl, options = {}) {
   const cfg = loadConfig();
 
   console.log(`\n${ANSI.amber}${ANSI.bold}── Multi-IDE Portable Skill Installer ──────────────────────────────────────${ANSI.reset}`);
-  console.log(`  Installs Web-Vision Skill + Chrome DevTools MCP for:`);
+  console.log(`  Installs Domprism Skill + Chrome DevTools MCP for:`);
   console.log(`  ${ANSI.white}Cursor • Claude Code • OpenAI Codex • Windsurf • VS Code Copilot • Antigravity${ANSI.reset}\n`);
   console.log(`    ${ANSI.brightGreen}[1]${ANSI.reset} ${ANSI.bold}Global Installation (Recommended)${ANSI.reset} — Available automatically across ALL projects`);
   console.log(`    ${ANSI.gold}[2]${ANSI.reset} ${ANSI.bold}Specific Project Directory${ANSI.reset} — Install into a single repository path`);
@@ -444,7 +444,7 @@ async function runSkillInstallWizard(rl, options = {}) {
  */
 async function runQuickstartWizard(rl, options = {}) {
   console.log(`\n${ANSI.gold}${ANSI.bold}============================================================================${ANSI.reset}`);
-  console.log(`${ANSI.gold}${ANSI.bold}  WEB-VISION v${pkg.version} — 10-SECOND ZERO-WAIT QUICKSTART${ANSI.reset}`);
+  console.log(`${ANSI.gold}${ANSI.bold}  DOMPRISM v${pkg.version} — 10-SECOND ZERO-WAIT QUICKSTART${ANSI.reset}`);
   console.log(`${ANSI.gold}${ANSI.bold}============================================================================${ANSI.reset}`);
 
   const hw = evaluateHardwareProfile();
@@ -484,7 +484,7 @@ async function runQuickstartWizard(rl, options = {}) {
   console.log(`\n${ANSI.brightGreen}${ANSI.bold}✓ Ready in seconds! No 1.7 GB wait or manual prompt required.${ANSI.reset}`);
   console.log(`  • ${ANSI.bold}Watch 5s Live Demo:${ANSI.reset}   run ${ANSI.amber}npm run demo${ANSI.reset}`);
   console.log(`  • ${ANSI.bold}Use in Any AI IDE:${ANSI.reset}    open Cursor, Claude Code, Codex, Windsurf, Copilot, or Antigravity`);
-  console.log(`                          and ask: ${ANSI.green}"Use web-vision to test https://example.com"${ANSI.reset}`);
+  console.log(`                          and ask: ${ANSI.green}"Use domprism to test https://example.com"${ANSI.reset}`);
   console.log(`  • ${ANSI.bold}Zero Extra Terminal:${ANSI.reset}  ${ANSI.dim}llama-server (:5001) & Moondream 2 Q4_K auto-start on first visual step.${ANSI.reset}\n`);
 }
 
@@ -498,16 +498,16 @@ function printIdeCopyPasteInstructions() {
   console.log(`${ANSI.amber}${ANSI.bold}  MULTI-IDE SKILL ACQUISITION & 1-LINE USAGE (ZERO GIANT PROMPT)${ANSI.reset}`);
   console.log(`${ANSI.amber}${ANSI.bold}============================================================================${ANSI.reset}\n`);
 
-  console.log(`${ANSI.bold}1. Acquire Web-Vision as a Portable Skill in Any IDE (< 10 Seconds)${ANSI.reset}`);
+  console.log(`${ANSI.bold}1. Acquire Domprism as a Portable Skill in Any IDE (< 10 Seconds)${ANSI.reset}`);
   console.log(`${ANSI.gray}   (Supports Cursor, Claude Code, OpenAI Codex, Windsurf, VS Code Copilot & Antigravity)${ANSI.reset}\n`);
   console.log(`${ANSI.green}----------------------------------------------------------------------------${ANSI.reset}`);
   console.log(
     [
       '# Option A — Universal Agent Skills CLI:',
-      'npx skills add Alves404/Web-Vision',
+      'npx skills add Alves404/Domprism',
       '',
       '# Option B — Native Multi-IDE Quickstart (Global Skill + Non-Destructive MCP):',
-      'npx github:Alves404/Web-Vision --quickstart',
+      'npx github:Alves404/Domprism --quickstart',
       '',
       '# (For OpenAI Codex project-scoped TOML pairing, see docs/CODEX.md or run npm run setup:codex)'
     ].join('\n')
@@ -522,13 +522,13 @@ function printIdeCopyPasteInstructions() {
   console.log(
     [
       '• Cursor / Antigravity / Windsurf / VS Code Copilot:',
-      '  "Use web-vision to test and complete the multi-step workflow at https://target-url.example"',
+      '  "Use domprism to test and complete the multi-step workflow at https://target-url.example"',
       '',
       '• Claude Code:',
-      '  "/web-vision Complete and verify the registration flow at https://target-url.example"',
+      '  "/domprism Complete and verify the registration flow at https://target-url.example"',
       '',
       '• OpenAI Codex:',
-      '  "Use $web-vision to verify the interactive form at https://target-url.example"'
+      '  "Use $domprism to verify the interactive form at https://target-url.example"'
     ].join('\n')
   );
   console.log(`${ANSI.gold}----------------------------------------------------------------------------${ANSI.reset}\n`);
@@ -870,7 +870,7 @@ async function runModelSelectionWizard(rl, hwProfile, options = {}) {
  */
 async function runSetupWizard(rl, options = {}) {
   console.log(`\n${ANSI.gold}${ANSI.bold}============================================================================${ANSI.reset}`);
-  console.log(`${ANSI.gold}${ANSI.bold}  WEB-VISION v${pkg.version} — INTERACTIVE HYBRID & HARDWARE SETUP WIZARD${ANSI.reset}`);
+  console.log(`${ANSI.gold}${ANSI.bold}  DOMPRISM v${pkg.version} — INTERACTIVE HYBRID & HARDWARE SETUP WIZARD${ANSI.reset}`);
   console.log(`${ANSI.gold}${ANSI.bold}============================================================================${ANSI.reset}`);
 
   // 1. Hardware Scan
@@ -955,13 +955,13 @@ async function runSetupWizard(rl, options = {}) {
     }
   }
 
-  console.log(`\n${ANSI.brightGreen}${ANSI.bold}✓ Setup complete! Configuration saved to config/web-vision.json.${ANSI.reset}`);
+  console.log(`\n${ANSI.brightGreen}${ANSI.bold}✓ Setup complete! Configuration saved to config/domprism.json.${ANSI.reset}`);
   console.log(`  • Live 5s playground:  type ${ANSI.amber}/demo${ANSI.reset} (or run ${ANSI.amber}npm run demo${ANSI.reset})`);
   console.log(`  • IDE 1-line usage:    type ${ANSI.amber}/ide${ANSI.reset}\n`);
 }
 
 /**
- * Interactive persistent REPL session (`web-vision ❯`).
+ * Interactive persistent REPL session (`domprism ❯`).
  */
 async function startInteractivePanel(options = {}) {
   await playIntroAnimation({ noAnim: options.noAnim });
@@ -983,7 +983,7 @@ async function startInteractivePanel(options = {}) {
 
   await renderDashboardHeader(managedServer);
 
-  // If first run (no config/web-vision.json yet), offer 10s Quickstart right away
+  // If first run (no config/domprism.json yet), offer 10s Quickstart right away
   if (!hasSavedConfig() && process.stdin.isTTY) {
     console.log(`  ${ANSI.gold}${ANSI.bold}[First Run Detected]${ANSI.reset} Choose how to start:`);
     console.log(`    ${ANSI.brightGreen}[1]${ANSI.reset} ${ANSI.bold}10-Second Quickstart (Recommended)${ANSI.reset} — Instant Multi-IDE Skill + MCP (lazy 1.7 GB weights)`);
@@ -1001,7 +1001,7 @@ async function startInteractivePanel(options = {}) {
   while (running) {
     const cfg = loadConfig();
     const modeTag = cfg.mode === 'hybrid' ? `${ANSI.amber}hybrid${ANSI.reset}` : `${ANSI.white}local${ANSI.reset}`;
-    const raw = await askLine(reader, `${ANSI.bold}web-vision${ANSI.reset} (${modeTag}) ${ANSI.gold}❯${ANSI.reset} `);
+    const raw = await askLine(reader, `${ANSI.bold}domprism${ANSI.reset} (${modeTag}) ${ANSI.gold}❯${ANSI.reset} `);
     if (raw === null) {
       stopManagedServer();
       break;
@@ -1214,7 +1214,7 @@ async function startInteractivePanel(options = {}) {
   }
 
   reader.close();
-  console.log(`  ${ANSI.gray}Goodbye from Web-Vision.${ANSI.reset}`);
+  console.log(`  ${ANSI.gray}Goodbye from Domprism.${ANSI.reset}`);
 }
 
 /**
@@ -1237,23 +1237,23 @@ async function runCliEntry(args = []) {
   const autoYes = args.includes('--yes') || args.includes('-y');
 
   if (args.includes('--version') || args.includes('-v')) {
-    console.log(`web-vision v${pkg.version}`);
+    console.log(`domprism v${pkg.version}`);
     return;
   }
 
   if (args.includes('--help') || args.includes('-h')) {
     console.log(`
-Web-Vision CLI v${pkg.version} — Portable Multi-IDE Visual AI Skill & Control Panel
+Domprism CLI v${pkg.version} — Portable Multi-IDE Visual AI Skill & Control Panel
 
 Usage:
   npm start                                Launch interactive agy-style CLI panel
   npm run quickstart                       10-second express setup (Skill + MCP + lazy weights)
   npm run demo                             Launch 5-second local live browser playground
-  node bin/web-vision.js [options]
+  node bin/domprism.js [options]
 
 Options:
   --quickstart             10-second onboarding (Multi-IDE Skill + MCP + lazy model auto-start)
-  --install-skill          Install portable Web-Vision Skill across IDEs (Global by default)
+  --install-skill          Install portable Domprism Skill across IDEs (Global by default)
   --project <dir>          Target a specific project workspace for --install-skill or --quickstart
   --scope <scope>          Skill installation scope: global (default), project, or both
   --ide [<name>]           Print 1-line IDE Skill usage (or filter target IDE with --install-skill)

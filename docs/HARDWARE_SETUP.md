@@ -2,9 +2,9 @@
 
 ## 1. Ultra-Low Hardware Footprint Philosophy
 
-Web-Vision pins its default vision stack to **Moondream 2 (`Q4_K_M`)**, an ~1.86B-parameter vision-language model whose combined quantized text weights (`~877 MB`) and multimodal vision projector (`~868 MB`) occupy **~1.63 GB on disk** and require **less than 2.2 GB of active RAM or VRAM** at runtime.
+Domprism pins its default vision stack to **Moondream 2 (`Q4_K_M`)**, an ~1.86B-parameter vision-language model whose combined quantized text weights (`~877 MB`) and multimodal vision projector (`~868 MB`) occupy **~1.63 GB on disk** and require **less than 2.2 GB of active RAM or VRAM** at runtime.
 
-To guarantee a crash-free, responsive desktop across everything from **dual-core CPU-only Linux laptops** to **24 GB NVIDIA RTX workstations**, Web-Vision combines two layers of protection:
+To guarantee a crash-free, responsive desktop across everything from **dual-core CPU-only Linux laptops** to **24 GB NVIDIA RTX workstations**, Domprism combines two layers of protection:
 1. **4-Tier Adaptive Hardware Profiler** (`src/hardware-detector.js`)
 2. **Hardware Safety Traffic Light Verifier** (`src/model-manager.js`)
 
@@ -21,7 +21,7 @@ flowchart TD
 
 ---
 
-## 2. Cross-Platform Hardware Detection Enhancements (v2.0)
+## 2. Cross-Platform Hardware Detection Enhancements (v2.2)
 
 * **Linux (`x64` & `arm64`):**
   * Queries `nvidia-smi` for NVIDIA CUDA devices.
@@ -47,13 +47,13 @@ flowchart TD
 
 ## 4. Hardware Safety Traffic Light (Custom BYOM Protection)
 
-When a user selects a custom GGUF model via download link, Hugging Face repository, or local directory inside `npm start` (`/setup` or `/model`), Web-Vision calculates the runtime memory footprint before downloading or launching:
+When a user selects a custom GGUF model via download link, Hugging Face repository, or local directory inside `npm start` (`/setup` or `/model`), Domprism calculates the runtime memory footprint before downloading or launching:
 
 $$\text{EstimatedRuntimeGB} = (\text{ModelGB} + \text{ProjectorGB}) \times 1.18 + 0.55\text{ GB}$$
 
 * **GREEN (Optimal Fit):** Fits comfortably inside available GPU VRAM or `< 68%` of safe RAM headroom (which always reserves `1.8 GB – 3.2 GB` strictly for your OS, Chrome browser, and AI Coding IDE).
-* **YELLOW (Auto-Throttled):** Fits within safe hardware capacity, so Web-Vision automatically dials back `--gpu-layers`, reduces `--ctx-size` (`1024–1536`), and caps `--threads` so mouse movement and browser tabs remain completely smooth.
-* **RED (Blocked by Default):** Model exceeds safe RAM/VRAM reserves or risks starving a low-core CPU. Web-Vision blocks execution by default and offers a 1-key switch back to the **Official Pinned Moondream 2 Q4_K** stack. Power users who intentionally want to run swap-backed or experimental configurations can override by typing `FORCE` in the panel or passing `--force` on the command line.
+* **YELLOW (Auto-Throttled):** Fits within safe hardware capacity, so Domprism automatically dials back `--gpu-layers`, reduces `--ctx-size` (`1024–1536`), and caps `--threads` so mouse movement and browser tabs remain completely smooth.
+* **RED (Blocked by Default):** Model exceeds safe RAM/VRAM reserves or risks starving a low-core CPU. Domprism blocks execution by default and offers a 1-key switch back to the **Official Pinned Moondream 2 Q4_K** stack. Power users who intentionally want to run swap-backed or experimental configurations can override by typing `FORCE` in the panel or passing `--force` on the command line.
 
 ---
 

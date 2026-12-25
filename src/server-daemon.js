@@ -1,9 +1,9 @@
 /**
- * Web-Vision Detached Background Server Daemon & Lazy Provisioner
+ * Domprism Detached Background Server Daemon & Lazy Provisioner
  *
  * Eliminates the need for users to keep a second terminal open running
  * `npm run start:auto` or download 1.7 GB of weights upfront before trying
- * Web-Vision:
+ * Domprism:
  * - Probes local llama-server readiness (:5001)
  * - Lazily downloads hardware-matched llama.cpp engine + pinned Moondream 2 Q4_K
  *   weights on the first visual VLM step (strictly enforcing the Hardware Safety
@@ -113,7 +113,7 @@ async function ensureEngineAndWeights(options = {}) {
       throw new Error('llama-server binary not installed. Run "npm run setup:engine" or "npm start".');
     }
     await withStderrLogging(async () => {
-      process.stderr.write('[Web-Vision] Lazy-installing hardware-matched llama.cpp engine...\n');
+      process.stderr.write('[Domprism] Lazy-installing hardware-matched llama.cpp engine...\n');
       const { setupEngine } = require('../scripts/setup-engine');
       await setupEngine({ backend: hw.profile.backend });
     });
@@ -130,7 +130,7 @@ async function ensureEngineAndWeights(options = {}) {
       );
     }
     await withStderrLogging(async () => {
-      process.stderr.write('[Web-Vision] First visual VLM query detected — downloading pinned Moondream 2 Q4_K weights...\n');
+      process.stderr.write('[Domprism] First visual VLM query detected — downloading pinned Moondream 2 Q4_K weights...\n');
       await installOfficialMoondream({
         rootDir,
         forcedOverride: Boolean(cfg.model.forcedOverride || options.force),

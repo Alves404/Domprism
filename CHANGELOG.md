@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.2.0] - 2026-12-25
+
+### Changed
+- **Official Project Rebrand to Domprism (formerly Web-Vision):**
+  - Renamed package, CLI binary, repository identity, and portable Agent Skill to **`Domprism`** (`domprism`, `bin/domprism.js`, `skills/domprism/SKILL.md`, `domprism-runner.js`, `config/domprism.json`, `~/.domprism/runtime.json`) for an exclusive, zero-collision open-source identity across Google Search, GitHub, and Multi-IDE Agent Skills (`npx skills add Alves404/Domprism`).
+  - Added a custom 5-line **`DOMPRISM`** ASCII wordmark integrated with the interactive eye-blink terminal intro animation (`src/intro.js` + `src/cli-panel.js`).
+  - Updated all animated SVG visual demos (`docs/assets/hero-live-demo.svg`, `docs/assets/benchmark-summary.svg`), interactive playground (`docs/demo/playground.html`), GitHub Pages SEO landing page (`docs/index.html` Schema.org JSON-LD), `CITATION.cff`, `codemeta.json`, and documentation to `Alves404/Domprism`.
+  - Preserved silent read fallbacks for legacy `WEB_VISION_HOST`, `WEB_VISION_PORT`, and `WEB_VISION_HOME` environment variables.
+
+---
+
 ## [2.1.0] - 2026-12-25
 
 ### Added

@@ -1,5 +1,5 @@
 /**
- * Web-Vision v2.0 Zero-Dependency Automated Test Suite
+ * Domprism v2.2 Zero-Dependency Automated Test Suite
  *
  * Verifies:
  * 1. Licensing & cross-platform package.json invariants
@@ -84,14 +84,15 @@ async function runTest(name, fn) {
 
 async function main() {
   console.log('\x1b[36m============================================================================\x1b[0m');
-  console.log('\x1b[36m  WEB-VISION v2.1 — AUTOMATED VERIFICATION SUITE\x1b[0m');
+  console.log('\x1b[36m  DOMPRISM v2.2 — AUTOMATED VERIFICATION SUITE\x1b[0m');
   console.log('\x1b[36m============================================================================\x1b[0m\n');
 
   await runTest('Licensing files (AGPL-3.0 primary + Apache-2.0 permissive/alternative) & cross-platform package.json', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(PROJECT_ROOT, 'package.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '2.1.0');
+    assert.strictEqual(pkg.name, 'domprism');
+    assert.strictEqual(pkg.version, '2.2.0');
     assert.strictEqual(pkg.license, 'AGPL-3.0-only');
-    assert.strictEqual(pkg.bin['web-vision'], 'bin/web-vision.js');
+    assert.strictEqual(pkg.bin['domprism'], 'bin/domprism.js');
     assert.strictEqual(pkg.dependencies, undefined, 'Runtime must remain zero-dependency');
 
     for (const [scriptName, cmd] of Object.entries(pkg.scripts)) {
@@ -118,7 +119,7 @@ async function main() {
     } = require('../src/config-store');
 
     const def = getDefaultConfig();
-    assert.strictEqual(def.version, '2.1.0');
+    assert.strictEqual(def.version, '2.2.0');
     assert.strictEqual(def.mode, 'hybrid');
     assert.strictEqual(def.executionPolicy, 'always-foreground');
     assert.strictEqual(def.executionPolicyConfirmed, false);
@@ -433,7 +434,7 @@ async function main() {
   });
 
   await runTest('CLI flags (--version, --help, --hardware, --ide) & JS/Bash syntax validation', () => {
-    const cliBin = path.join(PROJECT_ROOT, 'bin', 'web-vision.js');
+    const cliBin = path.join(PROJECT_ROOT, 'bin', 'domprism.js');
     for (const flag of ['--version', '--help', '--hardware', '--ide']) {
       const res = runProcess(process.execPath, [cliBin, '--no-anim', flag], {
         encoding: 'utf8',
@@ -452,7 +453,7 @@ async function main() {
     assert.ok(replRes.stdout.includes('Available Slash Commands') && replRes.stdout.includes('Goodbye'));
 
     const jsFiles = [
-      'bin/web-vision.js',
+      'bin/domprism.js',
       'src/action-validation.js',
       'src/cli-panel.js',
       'src/config-store.js',
@@ -463,7 +464,7 @@ async function main() {
       'src/qa-task-runner.js',
       'src/server-daemon.js',
       'src/vision-bridge.js',
-      'skills/web-vision/scripts/wv-runner.js',
+      'skills/domprism/scripts/domprism-runner.js',
       'scripts/benchmark.js',
       'scripts/demo.js',
       'scripts/doctor.js',
@@ -493,7 +494,7 @@ async function main() {
     const heroSvg = fs.readFileSync(path.join(PROJECT_ROOT, 'docs', 'assets', 'hero-live-demo.svg'), 'utf8');
     const readme = fs.readFileSync(path.join(PROJECT_ROOT, 'README.md'), 'utf8');
     assert.ok(heroSvg.includes('<svg') && heroSvg.includes('@keyframes') && heroSvg.includes('#10b981'));
-    assert.ok(readme.includes('docs/assets/hero-live-demo.svg') && readme.includes('npx skills add Alves404/Web-Vision'));
+    assert.ok(readme.includes('docs/assets/hero-live-demo.svg') && readme.includes('npx skills add Alves404/Domprism'));
 
     if (os.platform() !== 'win32') {
       const shFiles = [

@@ -4,20 +4,20 @@
     "https://schema.org"
   ],
   "@type": "SoftwareSourceCode",
-  "name": "Web-Vision",
+  "name": "Domprism",
   "alternateName": [
-    "Web-Vision Open-Source Project",
-    "Alves404/Web-Vision",
-    "Web-Vision Multi-IDE Agent Skill"
+    "Domprism Open-Source Project",
+    "Alves404/Domprism",
+    "Domprism Multi-IDE Agent Skill"
   ],
-  "version": "2.1.0",
-  "description": "Web-Vision is an open-source local visual AI co-processor, DOM-fusion browser QA automation engine, and portable Multi-IDE Agent Skill (Cursor, Claude Code, OpenAI Codex, Windsurf, VS Code Copilot, and Google Antigravity) powered by Moondream 2 Q4_K and Chrome DevTools MCP, reducing cloud AI token usage by up to 99.27%.",
+  "version": "2.2.0",
+  "description": "Domprism is an open-source local visual AI co-processor, DOM-fusion browser QA automation engine, and portable Multi-IDE Agent Skill (Cursor, Claude Code, OpenAI Codex, Windsurf, VS Code Copilot, and Google Antigravity) powered by Moondream 2 Q4_K and Chrome DevTools MCP, reducing cloud AI token usage by up to 99.27%.",
   "applicationCategory": "DeveloperApplication",
   "isAccessibleForFree": true,
   "license": "https://spdx.org/licenses/AGPL-3.0-only.html",
-  "codeRepository": "https://github.com/Alves404/Web-Vision",
-  "url": "https://github.com/Alves404/Web-Vision",
-  "issueTracker": "https://github.com/Alves404/Web-Vision/issues",
+  "codeRepository": "https://github.com/Alves404/Domprism",
+  "url": "https://github.com/Alves404/Domprism",
+  "issueTracker": "https://github.com/Alves404/Domprism/issues",
   "programmingLanguage": [
     "JavaScript",
     "Node.js"
@@ -38,8 +38,8 @@
     }
   ],
   "keywords": [
-    "web-vision",
-    "web-vision open source project",
+    "domprism",
+    "domprism open source project",
     "open-source",
     "local vision AI",
     "browser QA automation",

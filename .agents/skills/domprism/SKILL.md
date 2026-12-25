@@ -1,29 +1,29 @@
 ---
-name: web-vision
-description: Autonomous local vision QA and hybrid browser automation using Chrome DevTools MCP and Web-Vision's local vision engine (Moondream 2 Q4_K or validated custom GGUF). Use when testing web portals, filling or verifying multi-step forms, inspecting live UIs, or running visual browser workflows with up to 99% cloud token savings.
+name: domprism
+description: Autonomous local vision QA and hybrid browser automation using Chrome DevTools MCP and Domprism's local vision engine (Moondream 2 Q4_K or validated custom GGUF). Use when testing web portals, filling or verifying multi-step forms, inspecting live UIs, or running visual browser workflows with up to 99% cloud token savings.
 ---
-# Web-Vision Portable Skill Protocol (Multi-IDE Hybrid Browser Automation)
+# Domprism Portable Skill Protocol (Multi-IDE Hybrid Browser Automation)
 
-Replace `<SKILL_DIR>` below with this skill's directory path (for example `~/.agents/skills/web-vision`, `~/.claude/skills/web-vision`, `~/.cursor/skills/web-vision`, or `./skills/web-vision`).
+Replace `<SKILL_DIR>` below with this skill's directory path (for example `~/.agents/skills/domprism`, `~/.claude/skills/domprism`, `~/.cursor/skills/domprism`, or `./skills/domprism`).
 
 ## 1. Preflight & User Execution Visibility Policy (Mandatory First Step)
 
 Run the zero-dependency preflight check first:
 
 ```bash
-node "<SKILL_DIR>/scripts/wv-runner.js" preflight
+node "<SKILL_DIR>/scripts/domprism-runner.js" preflight
 ```
 
 Inspect `executionPolicy` and `executionPolicyConfirmed` in the JSON output:
 
 1. **If `executionPolicyConfirmed` is `false` (First-Time Setup):**
-   - Ask the user **once** how they want Web-Vision browser tasks to run:
+   - Ask the user **once** how they want Domprism browser tasks to run:
      1. **100% Foreground Live (`always-foreground`)** — Always open Chrome visible on screen with `#10b981` green selection highlights.
      2. **Task-Adaptive (`task-adaptive`)** — Decide or confirm per task whether to run in Foreground Live or Background/Headless.
      3. **Headless / Silent (`headless`)** — Run silently in background/headless mode without stealing window focus.
    - Persist their choice immediately:
      ```bash
-     node "<SKILL_DIR>/scripts/wv-runner.js" set-policy <always-foreground|task-adaptive|headless>
+     node "<SKILL_DIR>/scripts/domprism-runner.js" set-policy <always-foreground|task-adaptive|headless>
      ```
 2. **If `executionPolicy` is `"task-adaptive"`:**
    - If the user's message already states a preference (e.g., *"show on screen" / "live" / "foreground"* vs. *"in background" / "headless" / "silent"*), follow it directly.
@@ -54,13 +54,13 @@ For each step (never upload full-resolution screenshots into cloud chat context)
    - Call `evaluate_script({ pageId, function: "() => window.extractDOMSnapshot(30)", filePath: "<abs_temp_dir>/current_dom.json" })`.
 2. **Try Zero-Latency DOM Fast-Path First (Navigation / Clear Actions):**
    ```bash
-   node "<SKILL_DIR>/scripts/wv-runner.js" bridge - "<goal>" --dom "<abs_temp_dir>/current_dom.json" --compact
+   node "<SKILL_DIR>/scripts/domprism-runner.js" bridge - "<goal>" --dom "<abs_temp_dir>/current_dom.json" --compact
    ```
 3. **Local Vision Fusion (When `reason` is `"capture_required"`):**
    - Save screenshot locally: `take_screenshot({ pageId, filePath: "<abs_temp_dir>/current_capture.png" })`.
-   - Query local vision (`wv-runner.js` automatically boots the background `llama-server` on `:5001` and lazily downloads pinned Moondream 2 `Q4_K` weights on the first visual query if needed):
+   - Query local vision (`domprism-runner.js` automatically boots the background `llama-server` on `:5001` and lazily downloads pinned Moondream 2 `Q4_K` weights on the first visual query if needed):
      ```bash
-     node "<SKILL_DIR>/scripts/wv-runner.js" bridge "<abs_temp_dir>/current_capture.png" "<goal>" --dom "<abs_temp_dir>/current_dom.json" --compact
+     node "<SKILL_DIR>/scripts/domprism-runner.js" bridge "<abs_temp_dir>/current_capture.png" "<goal>" --dom "<abs_temp_dir>/current_dom.json" --compact
      ```
    - Check `ok` first. On `abstain`, stop and inspect a fresh DOM snapshot—never guess raw coordinates.
 4. **Execute Verified Interaction:**

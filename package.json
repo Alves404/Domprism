@@ -1,16 +1,16 @@
 {
-  "name": "web-vision",
-  "version": "2.1.0",
-  "description": "Ultra-low-hardware, hybrid local visual AI co-processor and portable multi-IDE Agent Skill delivering up to 99% cloud token savings across Linux, Windows, and macOS.",
+  "name": "domprism",
+  "version": "2.2.0",
+  "description": "Ultra-low-hardware, open-source local visual AI co-processor and portable multi-IDE Agent Skill delivering up to 99% cloud token savings across Linux, Windows, and macOS.",
   "main": "src/vision-bridge.js",
   "bin": {
-    "web-vision": "bin/web-vision.js"
+    "domprism": "bin/domprism.js"
   },
   "scripts": {
-    "start": "node bin/web-vision.js",
-    "panel": "node bin/web-vision.js",
-    "quickstart": "node bin/web-vision.js --quickstart",
-    "setup": "node bin/web-vision.js --setup",
+    "start": "node bin/domprism.js",
+    "panel": "node bin/domprism.js",
+    "quickstart": "node bin/domprism.js --quickstart",
+    "setup": "node bin/domprism.js --setup",
     "setup:skill": "node scripts/setup-skill.js",
     "setup:codex": "node scripts/setup-mcp.js --codex",
     "setup:mcp": "node scripts/setup-mcp.js",
@@ -26,7 +26,7 @@
     "test": "node scripts/test-suite.js"
   },
   "keywords": [
-    "web-vision",
+    "domprism",
     "open-source",
     "moondream",
     "vision-ai",
@@ -52,13 +52,13 @@
   ],
   "author": "Joao Vitor Alves (@Alves404)",
   "license": "AGPL-3.0-only",
-  "homepage": "https://github.com/Alves404/Web-Vision#readme",
+  "homepage": "https://alves404.github.io/Domprism/",
   "bugs": {
-    "url": "https://github.com/Alves404/Web-Vision/issues"
+    "url": "https://github.com/Alves404/Domprism/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Alves404/Web-Vision.git"
+    "url": "https://github.com/Alves404/Domprism.git"
   },
   "engines": {
     "node": ">=18.0.0"

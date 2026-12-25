@@ -1,10 +1,10 @@
 /**
- * Web-Vision Hybrid MCP & Skill Auto-Configurator
+ * Domprism Hybrid MCP & Skill Auto-Configurator
  * (Antigravity IDE, OpenAI Codex, Cursor, Claude Code, Windsurf & VS Code Copilot)
  *
  * Configures Chrome DevTools MCP (mcp_config.json, .mcp.json, .codex/config.toml)
  * matching the active Execution Visibility Policy (`always-foreground`,
- * `task-adaptive`, or `headless`) and syncs the portable Web-Vision Skill globally.
+ * `task-adaptive`, or `headless`) and syncs the portable Domprism Skill globally.
  *
  * Usage:
  *   node scripts/setup-mcp.js [--codex] [--headless | --execution <policy>]
@@ -71,7 +71,7 @@ function setupMcp(ide = loadConfig().primaryIde, options = {}) {
   console.log(`       Synced: ${mcpConfigPath}`);
   console.log(`       Synced: ${dotMcpPath}`);
 
-  // Install portable Web-Vision Skill + MCP across global IDE locations
+  // Install portable Domprism Skill + MCP across global IDE locations
   setupSkill({
     scope: 'global',
     ide: options.allIdes ? 'all' : ide || 'all',
@@ -81,7 +81,7 @@ function setupMcp(ide = loadConfig().primaryIde, options = {}) {
   });
 
   console.log(`       Synced global multi-IDE Skill bundle (~/.agents, ~/.claude, ~/.cursor, ~/.copilot)`);
-  console.log('\x1b[36m  [*] AI Coding IDEs can now invoke the `web-vision` Skill without manual protocol prompts.\x1b[0m\n');
+  console.log('\x1b[36m  [*] AI Coding IDEs can now invoke the `domprism` Skill without manual protocol prompts.\x1b[0m\n');
 }
 
 if (require.main === module) {

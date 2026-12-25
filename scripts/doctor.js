@@ -1,10 +1,10 @@
 /**
- * Web-Vision v2.1 Environment Doctor & Pre-Flight Diagnostics Tool
+ * Domprism v2.2 Environment Doctor & Pre-Flight Diagnostics Tool
  *
  * Verifies all prerequisites for Hybrid Skill & Standalone execution across
  * Linux, macOS, and Windows:
  * 1. Node.js runtime (v18+)
- * 2. Active Mode, Execution Visibility Policy & Model profile (config/web-vision.json)
+ * 2. Active Mode, Execution Visibility Policy & Model profile (config/domprism.json)
  * 3. Hardware Compatibility Traffic Light verdict
  * 4. Google Chrome / Chromium installation
  * 5. llama.cpp local inference engine binary (or Lazy On-Demand status)
@@ -152,7 +152,7 @@ async function runDiagnostics(options = {}) {
 
   console.log(`
 ${cyan}${bold}============================================================================${reset}
-${cyan}${bold}  WEB-VISION v2.1 — ENVIRONMENT DIAGNOSTICS & PRE-FLIGHT DOCTOR${reset}
+${cyan}${bold}  DOMPRISM v2.2 — ENVIRONMENT DIAGNOSTICS & PRE-FLIGHT DOCTOR${reset}
 ${cyan}${bold}============================================================================${reset}
 `);
 
@@ -274,11 +274,11 @@ ${cyan}${bold}==================================================================
 
   // 8. Multi-IDE Portable Skill Discovery
   const skillLocations = [
-    { label: 'Canonical Repo', file: path.join(PROJECT_ROOT, 'skills', 'web-vision', 'SKILL.md') },
-    { label: 'Agents/Codex', file: path.join(homeDir, '.agents', 'skills', 'web-vision', 'SKILL.md') },
-    { label: 'Claude Code', file: path.join(homeDir, '.claude', 'skills', 'web-vision', 'SKILL.md') },
-    { label: 'Cursor', file: path.join(homeDir, '.cursor', 'skills', 'web-vision', 'SKILL.md') },
-    { label: 'Copilot', file: path.join(homeDir, '.copilot', 'skills', 'web-vision', 'SKILL.md') }
+    { label: 'Canonical Repo', file: path.join(PROJECT_ROOT, 'skills', 'domprism', 'SKILL.md') },
+    { label: 'Agents/Codex', file: path.join(homeDir, '.agents', 'skills', 'domprism', 'SKILL.md') },
+    { label: 'Claude Code', file: path.join(homeDir, '.claude', 'skills', 'domprism', 'SKILL.md') },
+    { label: 'Cursor', file: path.join(homeDir, '.cursor', 'skills', 'domprism', 'SKILL.md') },
+    { label: 'Copilot', file: path.join(homeDir, '.copilot', 'skills', 'domprism', 'SKILL.md') }
   ].filter((loc) => fs.existsSync(loc.file));
 
   if (skillLocations.length > 0) {
@@ -305,7 +305,7 @@ ${cyan}${bold}==================================================================
 
   console.log(`\n${cyan}----------------------------------------------------------------------------${reset}`);
   if (allOk) {
-    console.log(`${green}${bold}Environment verified! Try "npm run demo" (5s playground) or ask your AI IDE to use "web-vision".${reset}`);
+    console.log(`${green}${bold}Environment verified! Try "npm run demo" (5s playground) or ask your AI IDE to use "domprism".${reset}`);
   } else {
     console.log(`${yellow}${bold}Action needed: Run "npm run quickstart" (<10s) or "npm start" to finish setup.${reset}`);
   }

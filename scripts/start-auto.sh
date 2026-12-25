@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Web-Vision v2.0 — Dynamic Adaptive Hardware Launcher (Linux & macOS)
+# Domprism v2.2 — Dynamic Adaptive Hardware Launcher (Linux & macOS)
 # ==============================================================================
 
 set -euo pipefail
@@ -14,7 +14,7 @@ if ! command -v node >/dev/null 2>&1; then
     exit 1
 fi
 
-if [ ! -f "$PROJECT_ROOT/config/web-vision.json" ]; then
+if [ ! -f "$PROJECT_ROOT/config/domprism.json" ]; then
     MODEL_FILE="$PROJECT_ROOT/models/moondream2-q4_k.gguf"
     MMPROJ_FILE="$PROJECT_ROOT/models/moondream2-mmproj-f16.gguf"
     if [ ! -f "$MODEL_FILE" ] || [ ! -f "$MMPROJ_FILE" ]; then

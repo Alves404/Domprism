@@ -1,6 +1,6 @@
-# Web-Vision v2.0 — Reproducible Benchmarks & Token-Efficiency Proof
+# Domprism v2.2 — Reproducible Benchmarks & Token-Efficiency Proof
 
-![Web-Vision Benchmark Summary](assets/benchmark-summary.svg)
+![Domprism Benchmark Summary](assets/benchmark-summary.svg)
 
 This document contains **verifiable, reproducible measurements** generated directly by [`scripts/benchmark.js`](../scripts/benchmark.js). Anyone can reproduce or re-stamp these numbers on their own hardware in one command:
 
@@ -12,7 +12,7 @@ npm run benchmark
 
 ## 1. Tested Low-Hardware Reference Environment
 
-Web-Vision is engineered specifically so developers, students, and QA engineers on **budget laptops, integrated GPUs, Linux workstations, and low-core CPUs** can run local visual automation without freezing their machine.
+Domprism is engineered specifically so developers, students, and QA engineers on **budget laptops, integrated GPUs, Linux workstations, and low-core CPUs** can run local visual automation without freezing their machine.
 
 | System Property | Measured Value |
 | :--- | :--- |
@@ -36,7 +36,7 @@ We benchmark a realistic **50-step Enterprise Web Assessment / QA Workflow** (25
    - Anthropic Claude Vision formula: $\lceil (1280 \times 720) / 750 \rceil = 1,229$ vision tokens/image.
    - Mean cloud screenshot token cost: **1167 vision tokens/step**.
 2. **Raw Page DOM Cost:** Measured on the enterprise HTML fixture (**16,005 bytes** -> **4,002 tokens**).
-3. **Web-Vision Hybrid Mode Payload:**
+3. **Domprism Hybrid Mode Payload:**
    - **0 cloud vision tokens** (screenshots stay 100% local on `127.0.0.1:5001`).
    - **0 raw HTML tokens** (`src/dom-extractor.js` compresses 16,005 B -> **472 B** locally, a **97.1% reduction**).
    - The primary cloud AI receives only the compact JSON action output (**114 bytes / 51 tokens** on visual steps, and **27 tokens** on fast-path navigation steps).
@@ -47,8 +47,8 @@ We benchmark a realistic **50-step Enterprise Web Assessment / QA Workflow** (25
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **1. Traditional Cloud VLM + Raw Page DOM** | 1,167 | 4,157 | **5,324** | **266,200** | Baseline (0%) |
 | **2. Cloud VLM (Screenshot-Only)** | 1,167 | 155 | **1,322** | **66,100** | — |
-| **3. Web-Vision Hybrid Mode (Ideal QA Flow)** | **0** | **39** | **39** | **1,950** | **99.27% vs Full / 97.05% vs Image-Only** |
-| **4. Web-Vision Standalone Local Mode** | **0** | **0** | **0** | **0** | **100.00% (Zero Cloud Tokens)** |
+| **3. Domprism Hybrid Mode (Ideal QA Flow)** | **0** | **39** | **39** | **1,950** | **99.27% vs Full / 97.05% vs Image-Only** |
+| **4. Domprism Standalone Local Mode** | **0** | **0** | **0** | **0** | **100.00% (Zero Cloud Tokens)** |
 
 ---
 

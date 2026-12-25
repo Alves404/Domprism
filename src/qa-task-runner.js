@@ -19,7 +19,7 @@
  */
 function showLiveBadge() {}
 function clearLiveBadge() {
-  const badge = document.getElementById('web-vision-live-hud');
+  const badge = document.getElementById('domprism-live-hud');
   if (badge) {
     badge.remove();
   }

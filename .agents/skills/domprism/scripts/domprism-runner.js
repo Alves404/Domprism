@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /**
- * Web-Vision Portable Skill Runtime Helper (wv-runner.js)
+ * Domprism Portable Skill Runtime Helper (domprism-runner.js)
  *
- * Bundled inside skills/web-vision/scripts/ so Web-Vision works out of the box
+ * Bundled inside skills/domprism/scripts/ so Domprism works out of the box
  * in ANY project across Cursor, Claude Code, OpenAI Codex, Windsurf, VS Code
  * Copilot, and Google Antigravity — whether installed via:
- *   - `npx skills add Alves404/Web-Vision` (standalone skill directory)
- *   - `npx github:Alves404/Web-Vision --quickstart` / `npm run setup:skill`
+ *   - `npx skills add Alves404/Domprism` (standalone skill directory)
+ *   - `npx github:Alves404/Domprism --quickstart` / `npm run setup:skill`
  *
  * Subcommands:
- *   node wv-runner.js preflight
- *   node wv-runner.js set-policy <always-foreground|task-adaptive|headless>
- *   node wv-runner.js bridge <screenshot.png|-> "<goal>" [--dom <dom.json>] [--compact]
+ *   node domprism-runner.js preflight
+ *   node domprism-runner.js set-policy <always-foreground|task-adaptive|headless>
+ *   node domprism-runner.js bridge <screenshot.png|-> "<goal>" [--dom <dom.json>] [--compact]
  *
  * Zero external npm dependencies.
  */
@@ -27,11 +27,11 @@ const { spawnSync } = require('child_process');
 const SCRIPTS_DIR = __dirname;
 
 function resolveHomeDir() {
-  return process.env.WEB_VISION_HOME || os.homedir();
+  return process.env.DOMPRISM_HOME || process.env.WEB_VISION_HOME || os.homedir();
 }
 
 function getRuntimeFilePath() {
-  return path.join(resolveHomeDir(), '.web-vision', 'runtime.json');
+  return path.join(resolveHomeDir(), '.domprism', 'runtime.json');
 }
 
 function readRuntimeJson() {
@@ -50,7 +50,7 @@ function writeRuntimeJson(updates = {}) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   const existing = readRuntimeJson() || {};
   const next = {
-    version: '2.1.0',
+    version: '2.2.0',
     executionPolicy: 'always-foreground',
     executionPolicyConfirmed: false,
     server: { host: '127.0.0.1', port: 5001, autoStart: true, lazyProvision: true },
@@ -72,18 +72,18 @@ function normalizePolicy(raw, fallback = 'always-foreground') {
 }
 
 /**
- * Locates full Web-Vision core installation if available on disk.
+ * Locates full Domprism core installation if available on disk.
  */
 function findInstallRoot() {
   const home = resolveHomeDir();
   const rt = readRuntimeJson();
   const candidates = [
-    process.env.WEB_VISION_ROOT,
+    process.env.DOMPRISM_ROOT,
     path.resolve(SCRIPTS_DIR, '..', '..', '..'),
     path.resolve(SCRIPTS_DIR, '..', '..', '..', '..'),
     rt && rt.installRoot,
-    path.join(home, '.web-vision', 'core'),
-    path.join(home, 'Web-Vision')
+    path.join(home, '.domprism', 'core'),
+    path.join(home, 'Domprism')
   ].filter(Boolean);
 
   for (const dir of candidates) {
@@ -111,13 +111,13 @@ function probeServer(host = '127.0.0.1', port = 5001, timeoutMs = 800) {
 }
 
 function bootstrapCoreCheckout() {
-  if (process.env.WEB_VISION_NO_BOOTSTRAP === '1') return null;
-  const targetDir = path.join(resolveHomeDir(), '.web-vision', 'core');
+  if (process.env.DOMPRISM_NO_BOOTSTRAP === '1') return null;
+  const targetDir = path.join(resolveHomeDir(), '.domprism', 'core');
   if (fs.existsSync(path.join(targetDir, 'src', 'vision-bridge.js'))) {
     return targetDir;
   }
-  const repoUrl = process.env.WEB_VISION_REPO_URL || 'https://github.com/Alves404/Web-Vision.git';
-  process.stderr.write(`[Web-Vision Skill] Bootstrapping Web-Vision core runtime into ${targetDir}...\n`);
+  const repoUrl = process.env.DOMPRISM_REPO_URL || 'https://github.com/Alves404/Domprism.git';
+  process.stderr.write(`[Domprism Skill] Bootstrapping Domprism core runtime into ${targetDir}...\n`);
   fs.mkdirSync(path.dirname(targetDir), { recursive: true });
   const gitRes = spawnSync('git', ['clone', '--depth', '1', repoUrl, targetDir], {
     encoding: 'utf8',
@@ -165,7 +165,7 @@ async function handlePreflight() {
   console.log(
     JSON.stringify({
       ok: true,
-      version: '2.1.0',
+      version: '2.2.0',
       standaloneSkill: !installRoot,
       installRoot: installRoot || null,
       executionPolicy,
@@ -177,7 +177,7 @@ async function handlePreflight() {
         domExtractor,
         qaTaskRunner
       },
-      runner: path.join(SCRIPTS_DIR, 'wv-runner.js')
+      runner: path.join(SCRIPTS_DIR, 'domprism-runner.js')
     })
   );
 }
@@ -300,7 +300,7 @@ async function handleBridge(bridgeArgs) {
       console.error(
         JSON.stringify({
           ok: false,
-          error: 'Web-Vision local VLM core not installed yet. Run "npx github:Alves404/Web-Vision --quickstart" once.'
+          error: 'Domprism local VLM core not installed yet. Run "npx github:Alves404/Domprism --quickstart" once.'
         })
       );
       process.exit(1);
@@ -322,11 +322,11 @@ async function main() {
   const [subcmd, ...rest] = process.argv.slice(2);
 
   if (!subcmd || subcmd === '--help' || subcmd === '-h') {
-    console.log(`Web-Vision Portable Skill Runner v2.1.0
+    console.log(`Domprism Portable Skill Runner v2.2.0
 Usage:
-  node wv-runner.js preflight
-  node wv-runner.js set-policy <always-foreground|task-adaptive|headless>
-  node wv-runner.js bridge <screenshot.png|-> "<goal>" [--dom <dom.json>] [--compact]`);
+  node domprism-runner.js preflight
+  node domprism-runner.js set-policy <always-foreground|task-adaptive|headless>
+  node domprism-runner.js bridge <screenshot.png|-> "<goal>" [--dom <dom.json>] [--compact]`);
     return;
   }
 
@@ -345,7 +345,7 @@ Usage:
     return;
   }
 
-  console.error(JSON.stringify({ ok: false, error: `Unknown wv-runner subcommand: ${subcmd}` }));
+  console.error(JSON.stringify({ ok: false, error: `Unknown domprism-runner subcommand: ${subcmd}` }));
   process.exit(1);
 }
 

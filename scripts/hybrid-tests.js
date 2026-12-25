@@ -30,7 +30,7 @@ module.exports = async function hybridTests(runTest, runProcess) {
     const result = runProcess(process.execPath, [path.join(__dirname, 'setup-mcp.js'), '--codex'], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(fs.readFileSync(file, 'utf8'), config);
-    const prompt = runProcess(process.execPath, [path.join(__dirname, '../bin/web-vision.js'), '--ide'], { encoding: 'utf8' });
+    const prompt = runProcess(process.execPath, [path.join(__dirname, '../bin/domprism.js'), '--ide'], { encoding: 'utf8' });
     assert.match(prompt.stdout, /Codex/);
   });
 
@@ -213,17 +213,17 @@ module.exports = async function hybridTests(runTest, runProcess) {
       });
 
       // Verify all 6 IDE artifacts exist
-      assert(fs.existsSync(path.join(tmpHome, '.agents', 'skills', 'web-vision', 'SKILL.md')));
-      assert(fs.existsSync(path.join(tmpHome, '.claude', 'skills', 'web-vision', 'SKILL.md')));
-      assert(fs.existsSync(path.join(tmpHome, '.cursor', 'skills', 'web-vision', 'SKILL.md')));
-      assert(fs.existsSync(path.join(tmpHome, '.codex', 'skills', 'web-vision', 'SKILL.md')));
-      assert(fs.existsSync(path.join(tmpHome, '.codeium', 'windsurf', 'skills', 'web-vision', 'SKILL.md')));
-      assert(fs.existsSync(path.join(tmpHome, '.copilot', 'skills', 'web-vision', 'SKILL.md')));
+      assert(fs.existsSync(path.join(tmpHome, '.agents', 'skills', 'domprism', 'SKILL.md')));
+      assert(fs.existsSync(path.join(tmpHome, '.claude', 'skills', 'domprism', 'SKILL.md')));
+      assert(fs.existsSync(path.join(tmpHome, '.cursor', 'skills', 'domprism', 'SKILL.md')));
+      assert(fs.existsSync(path.join(tmpHome, '.codex', 'skills', 'domprism', 'SKILL.md')));
+      assert(fs.existsSync(path.join(tmpHome, '.codeium', 'windsurf', 'skills', 'domprism', 'SKILL.md')));
+      assert(fs.existsSync(path.join(tmpHome, '.copilot', 'skills', 'domprism', 'SKILL.md')));
 
-      assert(fs.existsSync(path.join(tmpProj, '.cursor', 'rules', 'web-vision.mdc')));
-      assert(fs.readFileSync(path.join(tmpProj, '.cursor', 'rules', 'web-vision.mdc'), 'utf8').includes('alwaysApply: false'));
-      assert(fs.existsSync(path.join(tmpProj, '.windsurf', 'rules', 'web-vision.md')));
-      assert(fs.existsSync(path.join(tmpProj, '.github', 'skills', 'web-vision', 'SKILL.md')));
+      assert(fs.existsSync(path.join(tmpProj, '.cursor', 'rules', 'domprism.mdc')));
+      assert(fs.readFileSync(path.join(tmpProj, '.cursor', 'rules', 'domprism.mdc'), 'utf8').includes('alwaysApply: false'));
+      assert(fs.existsSync(path.join(tmpProj, '.windsurf', 'rules', 'domprism.md')));
+      assert(fs.existsSync(path.join(tmpProj, '.github', 'skills', 'domprism', 'SKILL.md')));
 
       // Verify non-destructive preservation + headless args
       const dotMcp = JSON.parse(fs.readFileSync(path.join(tmpProj, '.mcp.json'), 'utf8'));
@@ -256,18 +256,18 @@ module.exports = async function hybridTests(runTest, runProcess) {
     const { copySkillDirectory, CANONICAL_SKILL_DIR } = require('./setup-skill');
     const tmpSandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'wv-npx-skills-'));
     const tmpHome = path.join(tmpSandbox, 'home');
-    const standaloneSkillDir = path.join(tmpSandbox, 'external-app', '.claude', 'skills', 'web-vision');
+    const standaloneSkillDir = path.join(tmpSandbox, 'external-app', '.claude', 'skills', 'domprism');
     copySkillDirectory(CANONICAL_SKILL_DIR, standaloneSkillDir);
 
-    const runnerPath = path.join(standaloneSkillDir, 'scripts', 'wv-runner.js');
+    const runnerPath = path.join(standaloneSkillDir, 'scripts', 'domprism-runner.js');
     const isolatedEnv = {
       ...process.env,
-      WEB_VISION_HOME: tmpHome,
-      WEB_VISION_NO_BOOTSTRAP: '1'
+      DOMPRISM_HOME: tmpHome,
+      DOMPRISM_NO_BOOTSTRAP: '1'
     };
 
     try {
-      // 1. Standalone preflight works with zero Web-Vision repo clone
+      // 1. Standalone preflight works with zero Domprism repo clone
       const pre1 = runProcess(process.execPath, [runnerPath, 'preflight'], { encoding: 'utf8', env: isolatedEnv });
       assert.equal(pre1.status, 0, pre1.stderr);
       const preJson1 = JSON.parse(pre1.stdout);

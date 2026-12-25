@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Web-Vision v2.0 — Automated llama.cpp Engine Installer (Linux / macOS)
+# Domprism v2.2 — Automated llama.cpp Engine Installer (Linux / macOS)
 # Delegates to cross-platform Node.js installer (resolves CUDA/Vulkan/Metal/CPU).
 # ==============================================================================
 

@@ -1,5 +1,5 @@
 /**
- * Web-Vision v2.0 Reproducible Benchmark & 99% Token-Efficiency Proof Suite
+ * Domprism v2.2 Reproducible Benchmark & 99% Token-Efficiency Proof Suite
  *
  * Generates empirical, reproducible measurements proving:
  * 1. Up to 99.4% cloud token reduction in Hybrid Extension Mode (and 100% / 0 cloud
@@ -292,7 +292,7 @@ function buildBenchmarkSvg(results) {
       }`
     : `Bridge RSS: ${results.microBenchmarks.bridgeRssMb} MB | Pinned Stack Disk: 1.63 GB (< 2.2 GB Active Footprint)`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="920" height="440" viewBox="0 0 920 440" role="img" aria-label="Web-Vision v2.0 Token Efficiency and Low-Hardware Benchmark">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="920" height="440" viewBox="0 0 920 440" role="img" aria-label="Domprism v2.2 Token Efficiency and Low-Hardware Benchmark">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#0b1120"/>
@@ -320,7 +320,7 @@ function buildBenchmarkSvg(results) {
 
   <!-- Header -->
   <text x="32" y="42" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="21" font-weight="700">
-    Web-Vision v2.0 — Verified Token Efficiency &amp; Low-Hardware Benchmark
+    Domprism v2.2 — Verified Token Efficiency &amp; Low-Hardware Benchmark
   </text>
   <text x="32" y="66" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5">
     Host Tested: ${hw.system.cpuModel.replace(/&/g, '&amp;')} | ${hw.system.totalRamGb} GB RAM | ${gpuLabel.replace(/&/g, '&amp;')}
@@ -354,13 +354,13 @@ function buildBenchmarkSvg(results) {
   <rect x="310" y="241" width="98" height="22" rx="5" fill="url(#amberGrad)"/>
   <text x="418" y="257" fill="#fde68a" font-family="ui-monospace, monospace" font-size="13" font-weight="700">${t.suite50.cloudScreenshotOnlyTokens.toLocaleString('en-US')} tok</text>
 
-  <!-- Bar 3: Web-Vision Hybrid Mode -->
-  <text x="32" y="296" fill="#ecfdf5" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Web-Vision Hybrid Mode (DOM-Fusion)</text>
+  <!-- Bar 3: Domprism Hybrid Mode -->
+  <text x="32" y="296" fill="#ecfdf5" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Domprism Hybrid Mode (DOM-Fusion)</text>
   <rect x="310" y="281" width="8" height="22" rx="3" fill="url(#emerald)"/>
   <text x="328" y="297" fill="#34d399" font-family="ui-monospace, monospace" font-size="13" font-weight="700">${t.suite50.hybridIdealTokens.toLocaleString('en-US')} tok (-${t.savingsVsFullAgentPct}%)</text>
 
-  <!-- Bar 4: Web-Vision Standalone Mode -->
-  <text x="32" y="336" fill="#f0f9ff" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Web-Vision Standalone Local Mode</text>
+  <!-- Bar 4: Domprism Standalone Mode -->
+  <text x="32" y="336" fill="#f0f9ff" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Domprism Standalone Local Mode</text>
   <rect x="310" y="321" width="3" height="22" rx="1.5" fill="url(#cyan)"/>
   <text x="323" y="337" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="13" font-weight="700">0 cloud tokens (-100.0%)</text>
 
@@ -409,9 +409,9 @@ function buildBenchmarkMarkdown(results) {
 
 > **Tip:** Start the local vision server (\`npm start\` -> \`/start\`) and run \`npm run benchmark -- --write-docs\` to stamp live GPU/CPU inference latency from your workstation directly into this table.`;
 
-  return `# Web-Vision v2.0 — Reproducible Benchmarks & Token-Efficiency Proof
+  return `# Domprism v2.2 — Reproducible Benchmarks & Token-Efficiency Proof
 
-![Web-Vision Benchmark Summary](assets/benchmark-summary.svg)
+![Domprism Benchmark Summary](assets/benchmark-summary.svg)
 
 This document contains **verifiable, reproducible measurements** generated directly by [\`scripts/benchmark.js\`](../scripts/benchmark.js). Anyone can reproduce or re-stamp these numbers on their own hardware in one command:
 
@@ -423,7 +423,7 @@ npm run benchmark
 
 ## 1. Tested Low-Hardware Reference Environment
 
-Web-Vision is engineered specifically so developers, students, and QA engineers on **budget laptops, integrated GPUs, Linux workstations, and low-core CPUs** can run local visual automation without freezing their machine.
+Domprism is engineered specifically so developers, students, and QA engineers on **budget laptops, integrated GPUs, Linux workstations, and low-core CPUs** can run local visual automation without freezing their machine.
 
 | System Property | Measured Value |
 | :--- | :--- |
@@ -447,7 +447,7 @@ We benchmark a realistic **50-step Enterprise Web Assessment / QA Workflow** (25
    - Anthropic Claude Vision formula: $\\lceil (1280 \\times 720) / 750 \\rceil = 1,229$ vision tokens/image.
    - Mean cloud screenshot token cost: **${t.visionTokens.averageVisionTokens} vision tokens/step**.
 2. **Raw Page DOM Cost:** Measured on the enterprise HTML fixture (**${t.rawDomBytes.toLocaleString('en-US')} bytes** -> **${t.rawDomTokens.toLocaleString('en-US')} tokens**).
-3. **Web-Vision Hybrid Mode Payload:**
+3. **Domprism Hybrid Mode Payload:**
    - **0 cloud vision tokens** (screenshots stay 100% local on \`127.0.0.1:5001\`).
    - **0 raw HTML tokens** (\`src/dom-extractor.js\` compresses ${t.rawDomBytes.toLocaleString('en-US')} B -> **${t.densePromptBytes} B** locally, a **${t.domCompressionPct}% reduction**).
    - The primary cloud AI receives only the compact JSON action output (**${t.hybridActionBytes} bytes / ${t.hybridQuestionStepTokens} tokens** on visual steps, and **${t.hybridNavStepTokens} tokens** on fast-path navigation steps).
@@ -458,8 +458,8 @@ We benchmark a realistic **50-step Enterprise Web Assessment / QA Workflow** (25
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **1. Traditional Cloud VLM + Raw Page DOM** | ${t.visionTokens.averageVisionTokens.toLocaleString('en-US')} | ${t.rawDomAndPromptTokens.toLocaleString('en-US')} | **${t.cloudFullStepTokens.toLocaleString('en-US')}** | **${t.suite50.cloudFullTokens.toLocaleString('en-US')}** | Baseline (0%) |
 | **2. Cloud VLM (Screenshot-Only)** | ${t.visionTokens.averageVisionTokens.toLocaleString('en-US')} | 155 | **${t.cloudScreenshotStepTokens.toLocaleString('en-US')}** | **${t.suite50.cloudScreenshotOnlyTokens.toLocaleString('en-US')}** | — |
-| **3. Web-Vision Hybrid Mode (Ideal QA Flow)** | **0** | **${t.hybridAvgStepTokens}** | **${t.hybridAvgStepTokens}** | **${t.suite50.hybridIdealTokens.toLocaleString('en-US')}** | **${t.savingsVsFullAgentPct}% vs Full / ${t.savingsVsScreenshotOnlyPct}% vs Image-Only** |
-| **4. Web-Vision Standalone Local Mode** | **0** | **0** | **0** | **0** | **100.00% (Zero Cloud Tokens)** |
+| **3. Domprism Hybrid Mode (Ideal QA Flow)** | **0** | **${t.hybridAvgStepTokens}** | **${t.hybridAvgStepTokens}** | **${t.suite50.hybridIdealTokens.toLocaleString('en-US')}** | **${t.savingsVsFullAgentPct}% vs Full / ${t.savingsVsScreenshotOnlyPct}% vs Image-Only** |
+| **4. Domprism Standalone Local Mode** | **0** | **0** | **0** | **0** | **100.00% (Zero Cloud Tokens)** |
 
 ---
 
@@ -592,8 +592,8 @@ async function runBenchmarkSuite(options = {}) {
   };
 
   if (serverStatus.running && !options.skipLive) {
-    const tmpImg = path.join(os.tmpdir(), `web-vision-bench-${process.pid}.png`);
-    const tmpDom = path.join(os.tmpdir(), `web-vision-bench-${process.pid}.json`);
+    const tmpImg = path.join(os.tmpdir(), `domprism-bench-${process.pid}.png`);
+    const tmpDom = path.join(os.tmpdir(), `domprism-bench-${process.pid}.json`);
     try {
       generateSyntheticViewportPng(tmpImg, 320, 180);
       fs.writeFileSync(tmpDom, JSON.stringify(compactDom), 'utf8');
@@ -689,7 +689,7 @@ async function runBenchmarkSuite(options = {}) {
 
     console.log(`
 ${cyan}${bold}============================================================================${reset}
-${cyan}${bold}  WEB-VISION v2.0 — LOW-HARDWARE & 99% TOKEN-EFFICIENCY BENCHMARK${reset}
+${cyan}${bold}  DOMPRISM v2.2 — LOW-HARDWARE & 99% TOKEN-EFFICIENCY BENCHMARK${reset}
 ${cyan}${bold}============================================================================${reset}
   Host CPU:           ${hw.system.cpuModel} (${hw.system.logicalCores} cores -> ${hw.system.safeThreads} safe worker)
   Host RAM:           ${hw.system.totalRamGb} GB total (${hw.system.freeRamGb} GB free)
@@ -699,8 +699,8 @@ ${cyan}${bold}==================================================================
 ${bold}50-Step QA Suite Cloud Token Comparison:${reset}
   1. Cloud VLM + Raw Page DOM:      ${suite50.cloudFullTokens.toLocaleString('en-US')} cloud tokens
   2. Cloud VLM (Screenshot-Only):   ${suite50.cloudScreenshotOnlyTokens.toLocaleString('en-US')} cloud tokens
-  3. Web-Vision Hybrid (Ideal):     ${green}${bold}${suite50.hybridIdealTokens.toLocaleString('en-US')} cloud tokens (-${savingsVsFullAgentPct}% vs Full | -${savingsVsScreenshotOnlyPct}% vs Image-Only)${reset}
-  4. Web-Vision Standalone Local:   ${green}${bold}0 cloud tokens (-100.00% | $0.00 API cost)${reset}
+  3. Domprism Hybrid (Ideal):     ${green}${bold}${suite50.hybridIdealTokens.toLocaleString('en-US')} cloud tokens (-${savingsVsFullAgentPct}% vs Full | -${savingsVsScreenshotOnlyPct}% vs Image-Only)${reset}
+  4. Domprism Standalone Local:   ${green}${bold}0 cloud tokens (-100.00% | $0.00 API cost)${reset}
 
 ${bold}Local Efficiency & Hardware Footprint:${reset}
   • DOM Payload Compression:        ${rawDomBytes.toLocaleString('en-US')} B -> ${densePromptBytes} B (${green}-${domCompressionPct}%${reset}) in ${denseDomAvgMs} ms

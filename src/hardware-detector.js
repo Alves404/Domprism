@@ -1,5 +1,5 @@
 /**
- * Hardware Detection & Dynamic Adaptation Engine for Web-Vision
+ * Hardware Detection & Dynamic Adaptation Engine for Domprism
  *
  * Automatically inspects the host workstation (CPU, RAM, GPU vendor, and VRAM)
  * across Linux, Windows, and macOS, calculates optimal llama-server inference
@@ -414,7 +414,7 @@ function evaluateHardwareProfile(manualBackend = null, systemOverride = null) {
 }
 
 /**
- * Generates llama-server command-line arguments honoring config/web-vision.json
+ * Generates llama-server command-line arguments honoring config/domprism.json
  * and applying Hardware Safety Traffic Light adjustments automatically.
  */
 function buildLlamaArgs(profileData, options = {}) {
@@ -551,7 +551,7 @@ function printReport(data, llamaPlan = null) {
 
   console.log(`
 ${cyan}${bold}============================================================================${reset}
-${cyan}${bold}  WEB-VISION v2.0 - ADAPTIVE HARDWARE & SAFETY PROFILER${reset}
+${cyan}${bold}  DOMPRISM v2.2 - ADAPTIVE HARDWARE & SAFETY PROFILER${reset}
 ${cyan}${bold}============================================================================${reset}
 `);
 

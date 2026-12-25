@@ -1,18 +1,18 @@
-# Web-Vision Autonomous Agent & Repository Rules
+# Domprism Autonomous Agent & Repository Rules
 
 ## A. Portable Multi-IDE Browser QA & Automation Protocol
 
-When executing browser QA, form testing, or visual web automation tasks in this repository (or via the portable [`skills/web-vision/SKILL.md`](skills/web-vision/SKILL.md) package):
+When executing browser QA, form testing, or visual web automation tasks in this repository (or via the portable [`skills/domprism/SKILL.md`](skills/domprism/SKILL.md) package):
 
 1. **User-Controlled Execution Visibility Policy (`always-foreground` | `task-adaptive` | `headless`):**
-   - Respect the user's configured Execution Visibility Policy in `config/web-vision.json` / `~/.web-vision/runtime.json` (queried via `node skills/web-vision/scripts/wv-runner.js preflight`):
-     - If `executionPolicyConfirmed` is `false`, ask the user **once** whether they want **100% Foreground Live (`always-foreground`)**, **Task-Adaptive (`task-adaptive`)**, or **Headless (`headless`)**, and persist their choice via `wv-runner.js set-policy <policy>`.
+   - Respect the user's configured Execution Visibility Policy in `config/domprism.json` / `~/.domprism/runtime.json` (queried via `node skills/domprism/scripts/domprism-runner.js preflight`):
+     - If `executionPolicyConfirmed` is `false`, ask the user **once** whether they want **100% Foreground Live (`always-foreground`)**, **Task-Adaptive (`task-adaptive`)**, or **Headless (`headless`)**, and persist their choice via `domprism-runner.js set-policy <policy>`.
      - If `executionPolicy` is `task-adaptive`, follow any explicit visibility hint in the user's prompt; otherwise briefly confirm whether this task should run in **Foreground Live** or **Background / Headless** before opening the browser.
    - **Foreground Live Execution:** Open target URLs with `new_page({ url: "<target_url>", background: false })`, immediately call `select_page({ pageId: <newPageId>, bringToFront: true })`, standardize viewport via `resize_page({ pageId: <newPageId>, width: 1280, height: 720 })`, and inject `qa-task-runner.js` and `dom-extractor.js`.
    - **Background / Headless Execution:** Open target URLs with `new_page({ url: "<target_url>", background: true })` (never call `bringToFront: true`), standardize viewport via `resize_page({ pageId: <newPageId>, width: 1280, height: 720 })`, and pass `{ silent: true, visualDelayMs: 0 }` to browser helpers.
 
 2. **Local Vision Inference Mandate (Zero Cloud Vision Tokens):**
-   - Always query the configured local vision pipeline (`http://127.0.0.1:5001`, auto-started on demand by `src/server-daemon.js`) via `node skills/web-vision/scripts/wv-runner.js bridge` or `node src/vision-bridge.js`.
+   - Always query the configured local vision pipeline (`http://127.0.0.1:5001`, auto-started on demand by `src/server-daemon.js`) via `node skills/domprism/scripts/domprism-runner.js bridge` or `node src/vision-bridge.js`.
    - Never upload full-resolution screenshots directly into the cloud chat context.
 
 3. **Strict Action-First Directive (No Chat Answer Dumps):**
@@ -36,4 +36,4 @@ When executing browser QA, form testing, or visual web automation tasks in this 
 7. **Zero-Dependency Cross-Platform Node.js Standards:**
    - Keep the runtime dependency-free (Node.js 18+ built-in modules only).
    - Never hardcode OS-specific shells (such as `powershell`) inside `package.json` npm scripts; route cross-platform automation through Node.js scripts that support Linux, macOS, and Windows equally.
-   - Keep `skills/web-vision/scripts/` synced with `src/` via `scripts/setup-skill.js` so `npx skills add Alves404/Web-Vision` remains 100% self-contained.
+   - Keep `skills/domprism/scripts/` synced with `src/` via `scripts/setup-skill.js` so `npx skills add Alves404/Domprism` remains 100% self-contained.

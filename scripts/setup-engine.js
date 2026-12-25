@@ -23,7 +23,7 @@ const { downloadFileWithProgress } = require('../src/model-manager');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const ENGINE_DIR = path.join(PROJECT_ROOT, 'engine');
-const USER_AGENT = 'Web-Vision-Engine-Installer/2.0 (+https://github.com/Alves404/Web-Vision)';
+const USER_AGENT = 'Domprism-Engine-Installer/2.0 (+https://github.com/Alves404/Domprism)';
 
 /**
  * Queries latest release JSON from ggml-org/llama.cpp.
@@ -244,7 +244,7 @@ async function setupEngine(options = {}) {
     options.backend && options.backend !== 'auto' ? options.backend.toLowerCase() : hw.profile.backend;
 
   console.log('\x1b[36m============================================================================\x1b[0m');
-  console.log('\x1b[36m  WEB-VISION v2.0 — CROSS-PLATFORM LLAMA.CPP ENGINE INSTALLER\x1b[0m');
+  console.log('\x1b[36m  DOMPRISM v2.2 — CROSS-PLATFORM LLAMA.CPP ENGINE INSTALLER\x1b[0m');
   console.log('\x1b[36m============================================================================\x1b[0m');
   console.log(`  Platform / Arch:  ${platform} (${arch})`);
   console.log(`  Selected Backend: ${selectedBackend.toUpperCase()}`);

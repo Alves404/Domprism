@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Web-Vision v2.0 — Pinned Official Moondream 2 Q4_K Downloader (Windows)
+    Domprism v2.2 — Pinned Official Moondream 2 Q4_K Downloader (Windows)
 .DESCRIPTION
     Downloads the official pinned Moondream 2 Q4_K text model (~877 MB),
     multimodal projector (~868 MB), and verifies templates/moondream.jinja

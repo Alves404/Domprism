@@ -1,5 +1,5 @@
 /**
- * Web-Vision 5-Second Local Interactive Playground Launcher (`npm run demo`)
+ * Domprism 5-Second Local Interactive Playground Launcher (`npm run demo`)
  *
  * Serves `docs/demo/playground.html` alongside live `/src/dom-extractor.js` and
  * `/src/qa-task-runner.js` on a zero-dependency localhost HTTP server and opens
@@ -106,7 +106,7 @@ async function launchPlaygroundDemo(options = {}) {
 
       const homeRes = await fetchText('/');
       const helperRes = await fetchText('/src/qa-task-runner.js');
-      if (homeRes.status !== 200 || !homeRes.body.includes('Web-Vision v2.1')) {
+      if (homeRes.status !== 200 || !homeRes.body.includes('Domprism v2.2')) {
         throw new Error('Playground HTML smoke test failed');
       }
       if (helperRes.status !== 200 || !helperRes.body.includes('highlightAndSelect')) {
@@ -119,10 +119,10 @@ async function launchPlaygroundDemo(options = {}) {
   }
 
   console.log('\n\x1b[36m============================================================================\x1b[0m');
-  console.log('\x1b[36m\x1b[1m  WEB-VISION v2.1 — 5-SECOND LIVE VISUAL PLAYGROUND\x1b[0m');
+  console.log('\x1b[36m\x1b[1m  DOMPRISM v2.2 — 5-SECOND LIVE VISUAL PLAYGROUND\x1b[0m');
   console.log('\x1b[36m============================================================================\x1b[0m');
   console.log(`  • Live Auto-Pilot URL: \x1b[92m\x1b[1m${demoUrl}\x1b[0m`);
-  console.log(`  • AI IDE Test Prompt:  \x1b[33m"Use web-vision to complete the workflow at ${baseUrl}"\x1b[0m`);
+  console.log(`  • AI IDE Test Prompt:  \x1b[33m"Use domprism to complete the workflow at ${baseUrl}"\x1b[0m`);
 
   if (!options.noOpen) {
     const opened = openBrowserUrl(demoUrl);

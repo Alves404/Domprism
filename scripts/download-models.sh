@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Web-Vision v2.0 — Pinned Official Moondream 2 Q4_K Downloader (Linux / macOS)
+# Domprism v2.2 — Pinned Official Moondream 2 Q4_K Downloader (Linux / macOS)
 # Delegates to cross-platform Node.js downloader with Hardware Safety checks.
 # ==============================================================================
 

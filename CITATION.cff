@@ -1,24 +1,24 @@
 cff-version: 1.2.0
-title: "Web-Vision: Open-Source Local Visual AI Skill & Browser QA Automation Project"
-message: "If you use the Web-Vision open-source project in your software engineering, QA automation, or research workflows, please cite it using the metadata below."
+title: "Domprism: Open-Source Local Visual AI Skill & Browser QA Automation Project"
+message: "If you use the Domprism open-source project in your software engineering, QA automation, or research workflows, please cite it using the metadata below."
 type: software
 authors:
   - given-names: "Joao Vitor"
     family-names: "Alves"
     alias: "Alves404"
-version: "2.1.0"
+version: "2.2.0"
 date-released: "2026-12-25"
 license: AGPL-3.0-only
-repository-code: "https://github.com/Alves404/Web-Vision"
-url: "https://github.com/Alves404/Web-Vision"
+repository-code: "https://github.com/Alves404/Domprism"
+url: "https://github.com/Alves404/Domprism"
 abstract: >-
-  Web-Vision is a zero-dependency, cross-platform open-source project that provides
+  Domprism is a zero-dependency, cross-platform open-source project that provides
   a hardware-safe local visual AI co-processor (Moondream 2 Q4_K on llama.cpp),
   DOM-fusion browser QA automation engine, and portable Multi-IDE Agent Skill for
   Cursor, Claude Code, OpenAI Codex, Windsurf, VS Code Copilot, and Google Antigravity,
   delivering up to 99.27% cloud token savings.
 keywords:
-  - web-vision
+  - domprism
   - open-source
   - open-source-project
   - local-vision-ai

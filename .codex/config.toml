@@ -1,4 +1,4 @@
-# Project-scoped MCP server for trusted Web-Vision workspaces.
+# Project-scoped MCP server for trusted Domprism workspaces.
 [mcp_servers.chrome-devtools]
 command = "npx"
 args = ["-y", "chrome-devtools-mcp@latest", "--headless=false", "--chrome-arg=--start-maximized"]

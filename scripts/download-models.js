@@ -21,7 +21,7 @@ async function runModelDownload(args = []) {
   const forceHardware = args.includes('--force');
 
   console.log('\x1b[36m============================================================================\x1b[0m');
-  console.log('\x1b[36m  WEB-VISION v2.0 — PINNED OFFICIAL MOONDREAM 2 Q4_K DOWNLOADER\x1b[0m');
+  console.log('\x1b[36m  DOMPRISM v2.2 — PINNED OFFICIAL MOONDREAM 2 Q4_K DOWNLOADER\x1b[0m');
   console.log('\x1b[36m============================================================================\x1b[0m');
   console.log(`  Text Model:       models/${OFFICIAL_MODEL.textFilename} (~877 MB)`);
   console.log(`  Vision Projector: models/${OFFICIAL_MODEL.mmprojFilename} (~868 MB)`);

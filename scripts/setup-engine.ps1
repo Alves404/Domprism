@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Web-Vision v2.0 — Automated llama.cpp Engine Setup (Windows)
+    Domprism v2.2 — Automated llama.cpp Engine Setup (Windows)
 .DESCRIPTION
     Delegates to scripts/setup-engine.js to detect host GPU/CPU and download
     the matching official pre-built llama.cpp archive into engine/.

@@ -7,7 +7,7 @@ Automated end-to-end (E2E) web testing frequently breaks when confronted with:
 * Multi-step enterprise wizards, assessments, and onboarding portals whose DOM mutates asynchronously.
 * Canvas widgets, custom shadow/ARIA controls, or radio/checkbox inputs whose visible text lives in sibling elements.
 
-Web-Vision solves this by combining **Chrome DevTools MCP** (foreground browser control) with **Moondream 2 (`Q4_K_M`) local visual inference** and **semantic DOM fusion**.
+Domprism solves this by combining **Chrome DevTools MCP** (foreground browser control) with **Moondream 2 (`Q4_K_M`) local visual inference** and **semantic DOM fusion**.
 
 ---
 
@@ -15,7 +15,7 @@ Web-Vision solves this by combining **Chrome DevTools MCP** (foreground browser 
 
 See [`docs/BENCHMARKS.md`](BENCHMARKS.md) for the complete reproducible proof (`npm run benchmark`):
 
-| Metric | Cloud VLM + Raw DOM Agent | Web-Vision Hybrid Mode | Web-Vision Standalone Mode |
+| Metric | Cloud VLM + Raw DOM Agent | Domprism Hybrid Mode | Domprism Standalone Mode |
 | :--- | :--- | :--- | :--- |
 | **Cloud Vision Tokens / Screen** | ~1,105 – 2,500 tokens | **0 tokens** | **0 tokens** |
 | **Cloud Total Tokens (50-Step Run)** | 266,200 tokens | **1,950 tokens (-99.27%)** | **0 tokens (-100.00%)** |
@@ -65,7 +65,7 @@ By default only a unique Next or Continue button can advance the workflow. Use a
           ├──> take_screenshot("./current_capture.png")
           ├──> evaluate_script("() => window.extractDOMSnapshot(30)") -> "./current_dom.json"
           │
-[ Local Web-Vision Server (127.0.0.1:5001) ]
+[ Local Domprism Server (127.0.0.1:5001) ]
           │
           └──> node src/vision-bridge.js -> Compact Action JSON -> Live On-Screen Click
 ```

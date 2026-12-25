@@ -1,5 +1,5 @@
 /**
- * Web-Vision Local Bridge (Hybrid & Standalone Token-Saver Engine v2.0)
+ * Domprism Local Bridge (Hybrid & Standalone Token-Saver Engine v2.2)
  *
  * Fuses browser screenshot captures with compact DOM element summaries to execute
  * local, zero-cloud-vision-token inference against the configured local vision
@@ -39,18 +39,22 @@ const httpKeepAliveAgent = new http.Agent({
 });
 
 /**
- * Resolves effective server host & port from options, env vars, or config/web-vision.json.
+ * Resolves effective server host & port from options, env vars, or config/domprism.json.
  */
 function resolveEndpointConfig(options = {}) {
   const cfg = options.config || loadConfig();
   const host =
     options.host ||
+    process.env.DOMPRISM_HOST ||
     process.env.WEB_VISION_HOST ||
     process.env.MOONDREAM_HOST ||
     cfg.server.host ||
     '127.0.0.1';
   const port =
-    parseInt(options.port || process.env.WEB_VISION_PORT || process.env.MOONDREAM_PORT, 10) ||
+    parseInt(
+      options.port || process.env.DOMPRISM_PORT || process.env.WEB_VISION_PORT || process.env.MOONDREAM_PORT,
+      10
+    ) ||
     cfg.server.port ||
     5001;
   return { cfg, host, port };
@@ -437,7 +441,7 @@ if (require.main === module) {
   const args = process.argv.slice(2);
   if (args.length < 1 || args.includes('--help') || args.includes('-h')) {
     console.log(`
-Web-Vision Local Bridge v2.1 (Hybrid & Standalone Token-Saver)
+Domprism Local Bridge v2.2 (Hybrid & Standalone Token-Saver)
 Usage:
   node src/vision-bridge.js <screenshot.jpg|png> "<goal/question>" [options]
 

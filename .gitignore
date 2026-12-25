@@ -37,6 +37,7 @@ engine/
 
 # Machine Hardware Profile & Local User Config Cache
 config/hardware-profile.json
+config/domprism.json
 config/web-vision.json
 
 # Release Archives

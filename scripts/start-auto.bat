@@ -1,9 +1,9 @@
 @echo off
-title Web-Vision v2.0 Server (Dynamic Adaptive Hardware Launcher)
+title Domprism v2.2 Server (Dynamic Adaptive Hardware Launcher)
 color 0B
 
 echo ============================================================================
-echo   WEB-VISION v2.0 — DYNAMIC ADAPTIVE HARDWARE LAUNCHER
+echo   DOMPRISM v2.2 — DYNAMIC ADAPTIVE HARDWARE LAUNCHER
 echo   Hybrid ^& Standalone Zero-Cloud-Vision-Token Engine
 echo ============================================================================
 echo.
@@ -19,7 +19,7 @@ if %ERRORLEVEL% neq 0 (
     exit /b 1
 )
 
-if not exist "%PROJECT_ROOT%\config\web-vision.json" (
+if not exist "%PROJECT_ROOT%\config\domprism.json" (
     if not exist "%PROJECT_ROOT%\models\moondream2-q4_k.gguf" (
         echo [!] Official Moondream 2 Q4_K weights not found in models\
         node "%PROJECT_ROOT%\scripts\download-models.js"

@@ -1,15 +1,15 @@
 /**
- * Web-Vision Multi-IDE Skill & Non-Destructive MCP Installer
+ * Domprism Multi-IDE Skill & Non-Destructive MCP Installer
  *
- * Packages and distributes Web-Vision as an acquire-ready Skill across:
- *   - Google Antigravity IDE / agy (`~/.agents/skills/web-vision` & `.agents/skills/web-vision`)
- *   - Claude Code (`~/.claude/skills/web-vision` & `.claude/skills/web-vision` + `.mcp.json`)
- *   - Cursor (`~/.cursor/skills/web-vision` + `~/.cursor/mcp.json` & `.cursor/rules/web-vision.mdc`)
- *   - OpenAI Codex (`~/.codex/skills/web-vision` & `.codex/config.toml`)
- *   - Windsurf (`~/.codeium/windsurf/skills/web-vision` & `.windsurf/rules/web-vision.md`)
- *   - VS Code GitHub Copilot (`~/.copilot/skills/web-vision` & `.github/skills/web-vision` + `.vscode/mcp.json`)
+ * Packages and distributes Domprism as an acquire-ready Skill across:
+ *   - Google Antigravity IDE / agy (`~/.agents/skills/domprism` & `.agents/skills/domprism`)
+ *   - Claude Code (`~/.claude/skills/domprism` & `.claude/skills/domprism` + `.mcp.json`)
+ *   - Cursor (`~/.cursor/skills/domprism` + `~/.cursor/mcp.json` & `.cursor/rules/domprism.mdc`)
+ *   - OpenAI Codex (`~/.codex/skills/domprism` & `.codex/config.toml`)
+ *   - Windsurf (`~/.codeium/windsurf/skills/domprism` & `.windsurf/rules/domprism.md`)
+ *   - VS Code GitHub Copilot (`~/.copilot/skills/domprism` & `.github/skills/domprism` + `.vscode/mcp.json`)
  *
- * Defaults to Global user installation so Web-Vision works automatically in ANY project,
+ * Defaults to Global user installation so Domprism works automatically in ANY project,
  * while also supporting `--project <dir>` (or `--scope both`) for repository-scoped installs.
  *
  * Zero external npm dependencies.
@@ -30,7 +30,7 @@ const {
   syncGlobalRuntime
 } = require('../src/config-store');
 
-const CANONICAL_SKILL_DIR = path.join(PROJECT_ROOT, 'skills', 'web-vision');
+const CANONICAL_SKILL_DIR = path.join(PROJECT_ROOT, 'skills', 'domprism');
 
 /**
  * Builds Chrome DevTools MCP server arguments matching the active Execution Visibility Policy.
@@ -60,8 +60,8 @@ function buildMcpPayload(executionPolicy = 'always-foreground') {
 }
 
 /**
- * Syncs src/{dom-extractor,qa-task-runner,action-validation}.js into skills/web-vision/scripts/
- * and syncs .agents/skills/web-vision/ inside the repository root.
+ * Syncs src/{dom-extractor,qa-task-runner,action-validation}.js into skills/domprism/scripts/
+ * and syncs .agents/skills/domprism/ inside the repository root.
  */
 function syncCanonicalSkillBundle() {
   const scriptsDir = path.join(CANONICAL_SKILL_DIR, 'scripts');
@@ -75,7 +75,7 @@ function syncCanonicalSkillBundle() {
     }
   }
 
-  const repoAgentsSkillDir = path.join(PROJECT_ROOT, '.agents', 'skills', 'web-vision');
+  const repoAgentsSkillDir = path.join(PROJECT_ROOT, '.agents', 'skills', 'domprism');
   copySkillDirectory(CANONICAL_SKILL_DIR, repoAgentsSkillDir);
 }
 
@@ -193,7 +193,7 @@ function mergeCodexTomlConfig(filePath, executionPolicy = 'always-foreground') {
 }
 
 /**
- * Generates Cursor Agent-Requested Rule (.cursor/rules/web-vision.mdc) pointing to the skill bundle.
+ * Generates Cursor Agent-Requested Rule (.cursor/rules/domprism.mdc) pointing to the skill bundle.
  */
 function buildCursorMdcRule(skillDirPath) {
   const normalizedSkillDir = skillDirPath.split(path.sep).join('/');
@@ -204,7 +204,7 @@ function buildCursorMdcRule(skillDirPath) {
 
   return [
     '---',
-    'description: Autonomous local vision QA and hybrid browser automation using Chrome DevTools MCP and Web-Vision (up to 99% cloud token savings). Activate when testing web pages, filling multi-step forms, or running visual browser QA.',
+    'description: Autonomous local vision QA and hybrid browser automation using Chrome DevTools MCP and Domprism (up to 99% cloud token savings). Activate when testing web pages, filling multi-step forms, or running visual browser QA.',
     'globs:',
     'alwaysApply: false',
     '---',
@@ -214,7 +214,7 @@ function buildCursorMdcRule(skillDirPath) {
 }
 
 /**
- * Generates Windsurf model-decision Rule (.windsurf/rules/web-vision.md).
+ * Generates Windsurf model-decision Rule (.windsurf/rules/domprism.md).
  */
 function buildWindsurfRule(skillDirPath) {
   const normalizedSkillDir = skillDirPath.split(path.sep).join('/');
@@ -226,7 +226,7 @@ function buildWindsurfRule(skillDirPath) {
   return [
     '---',
     'trigger: model_decision',
-    'description: Autonomous local vision QA and hybrid browser automation using Chrome DevTools MCP and Web-Vision.',
+    'description: Autonomous local vision QA and hybrid browser automation using Chrome DevTools MCP and Domprism.',
     '---',
     '',
     skillBody
@@ -234,7 +234,7 @@ function buildWindsurfRule(skillDirPath) {
 }
 
 /**
- * Installs Web-Vision Skill + non-destructive Chrome DevTools MCP across target IDEs.
+ * Installs Domprism Skill + non-destructive Chrome DevTools MCP across target IDEs.
  *
  * Options:
  *   - scope: 'global' (default) | 'project' | 'both'
@@ -286,9 +286,9 @@ function setupSkill(options = {}) {
   const doProject = scope === 'project' || scope === 'both';
 
   if (doGlobal) {
-    // Universal ~/.agents/skills/web-vision (Antigravity, Codex, Open Agent Skills)
+    // Universal ~/.agents/skills/domprism (Antigravity, Codex, Open Agent Skills)
     if (targetIdes.some((i) => ['antigravity', 'codex', 'vscode-copilot', 'windsurf'].includes(i))) {
-      const globalAgentsSkill = path.join(homeDir, '.agents', 'skills', 'web-vision');
+      const globalAgentsSkill = path.join(homeDir, '.agents', 'skills', 'domprism');
       copySkillDirectory(CANONICAL_SKILL_DIR, globalAgentsSkill);
       installedPaths.push(globalAgentsSkill);
     }
@@ -309,7 +309,7 @@ function setupSkill(options = {}) {
     }
 
     if (targetIdes.includes('claude-code')) {
-      const claudeSkillDir = path.join(homeDir, '.claude', 'skills', 'web-vision');
+      const claudeSkillDir = path.join(homeDir, '.claude', 'skills', 'domprism');
       copySkillDirectory(CANONICAL_SKILL_DIR, claudeSkillDir);
       installedPaths.push(claudeSkillDir);
 
@@ -321,7 +321,7 @@ function setupSkill(options = {}) {
     }
 
     if (targetIdes.includes('cursor')) {
-      const cursorSkillDir = path.join(homeDir, '.cursor', 'skills', 'web-vision');
+      const cursorSkillDir = path.join(homeDir, '.cursor', 'skills', 'domprism');
       copySkillDirectory(CANONICAL_SKILL_DIR, cursorSkillDir);
       installedPaths.push(cursorSkillDir);
 
@@ -331,7 +331,7 @@ function setupSkill(options = {}) {
     }
 
     if (targetIdes.includes('codex')) {
-      const codexSkillDir = path.join(homeDir, '.codex', 'skills', 'web-vision');
+      const codexSkillDir = path.join(homeDir, '.codex', 'skills', 'domprism');
       copySkillDirectory(CANONICAL_SKILL_DIR, codexSkillDir);
       installedPaths.push(codexSkillDir);
 
@@ -345,7 +345,7 @@ function setupSkill(options = {}) {
     if (targetIdes.includes('windsurf')) {
       const windsurfBase = path.join(homeDir, '.codeium', 'windsurf');
       if (fs.existsSync(path.join(homeDir, '.codeium')) || options.ide === 'windsurf' || options.createAllGlobal) {
-        const wsSkillDir = path.join(windsurfBase, 'skills', 'web-vision');
+        const wsSkillDir = path.join(windsurfBase, 'skills', 'domprism');
         copySkillDirectory(CANONICAL_SKILL_DIR, wsSkillDir);
         installedPaths.push(wsSkillDir);
 
@@ -356,7 +356,7 @@ function setupSkill(options = {}) {
     }
 
     if (targetIdes.includes('vscode-copilot')) {
-      const copilotSkillDir = path.join(homeDir, '.copilot', 'skills', 'web-vision');
+      const copilotSkillDir = path.join(homeDir, '.copilot', 'skills', 'domprism');
       copySkillDirectory(CANONICAL_SKILL_DIR, copilotSkillDir);
       installedPaths.push(copilotSkillDir);
     }
@@ -364,7 +364,7 @@ function setupSkill(options = {}) {
 
   if (doProject) {
     if (targetIdes.some((i) => ['antigravity', 'codex'].includes(i))) {
-      const projAgentsSkill = path.join(projectDir, '.agents', 'skills', 'web-vision');
+      const projAgentsSkill = path.join(projectDir, '.agents', 'skills', 'domprism');
       copySkillDirectory(CANONICAL_SKILL_DIR, projAgentsSkill);
       installedPaths.push(projAgentsSkill);
     }
@@ -376,7 +376,7 @@ function setupSkill(options = {}) {
     }
 
     if (targetIdes.includes('claude-code')) {
-      const projClaudeSkill = path.join(projectDir, '.claude', 'skills', 'web-vision');
+      const projClaudeSkill = path.join(projectDir, '.claude', 'skills', 'domprism');
       copySkillDirectory(CANONICAL_SKILL_DIR, projClaudeSkill);
       installedPaths.push(projClaudeSkill);
 
@@ -386,11 +386,11 @@ function setupSkill(options = {}) {
     }
 
     if (targetIdes.includes('cursor')) {
-      const projCursorSkill = path.join(projectDir, '.cursor', 'skills', 'web-vision');
+      const projCursorSkill = path.join(projectDir, '.cursor', 'skills', 'domprism');
       copySkillDirectory(CANONICAL_SKILL_DIR, projCursorSkill);
       installedPaths.push(projCursorSkill);
 
-      const cursorRuleFile = path.join(projectDir, '.cursor', 'rules', 'web-vision.mdc');
+      const cursorRuleFile = path.join(projectDir, '.cursor', 'rules', 'domprism.mdc');
       fs.mkdirSync(path.dirname(cursorRuleFile), { recursive: true });
       fs.writeFileSync(cursorRuleFile, buildCursorMdcRule(projCursorSkill), 'utf8');
       installedPaths.push(cursorRuleFile);
@@ -407,18 +407,18 @@ function setupSkill(options = {}) {
     }
 
     if (targetIdes.includes('windsurf')) {
-      const projWsSkill = path.join(projectDir, '.windsurf', 'skills', 'web-vision');
+      const projWsSkill = path.join(projectDir, '.windsurf', 'skills', 'domprism');
       copySkillDirectory(CANONICAL_SKILL_DIR, projWsSkill);
       installedPaths.push(projWsSkill);
 
-      const wsRuleFile = path.join(projectDir, '.windsurf', 'rules', 'web-vision.md');
+      const wsRuleFile = path.join(projectDir, '.windsurf', 'rules', 'domprism.md');
       fs.mkdirSync(path.dirname(wsRuleFile), { recursive: true });
       fs.writeFileSync(wsRuleFile, buildWindsurfRule(projWsSkill), 'utf8');
       installedPaths.push(wsRuleFile);
     }
 
     if (targetIdes.includes('vscode-copilot')) {
-      const projGhSkill = path.join(projectDir, '.github', 'skills', 'web-vision');
+      const projGhSkill = path.join(projectDir, '.github', 'skills', 'domprism');
       copySkillDirectory(CANONICAL_SKILL_DIR, projGhSkill);
       installedPaths.push(projGhSkill);
 
@@ -428,7 +428,7 @@ function setupSkill(options = {}) {
     }
   }
 
-  log(`\x1b[32m  [OK] Web-Vision Portable Skill & MCP synced (${scope.toUpperCase()} | Policy: ${policy}).\x1b[0m`);
+  log(`\x1b[32m  [OK] Domprism Portable Skill & MCP synced (${scope.toUpperCase()} | Policy: ${policy}).\x1b[0m`);
   for (const p of installedPaths.slice(0, 8)) {
     log(`       Synced: ${p}`);
   }
