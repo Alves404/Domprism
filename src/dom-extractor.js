@@ -210,6 +210,11 @@ function extractCompactDOM(maxElements = 25, root = document) {
     // Skip empty non-interactive anchors
     if (!label && el.tagName === 'A') continue;
 
+    const inputVal =
+      el.tagName === 'INPUT' && el.value && !/^(on|true|false)$/i.test(String(el.value).trim())
+        ? String(el.value).trim().slice(0, 40)
+        : undefined;
+
     results.push({
       idx: results.length,
       tag: el.tagName,
@@ -217,6 +222,7 @@ function extractCompactDOM(maxElements = 25, root = document) {
       role: el.getAttribute('role') || undefined,
       name: el.getAttribute('name') || undefined,
       type: el.getAttribute('type') || undefined,
+      value: inputVal,
       text: label || undefined,
       x, y,
       width: Math.round(rect.width),

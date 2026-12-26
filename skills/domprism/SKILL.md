@@ -33,18 +33,23 @@ Inspect `executionPolicy` and `executionPolicyConfirmed` in the JSON output:
 
 ## 2. Browser Tab Opening & Helper Injection (Chrome DevTools MCP)
 
-Use the `helpers.qaTaskRunner` and `helpers.domExtractor` absolute paths returned by `preflight`:
+Use the `helpers.qaTaskRunner` and `helpers.domExtractor` absolute paths returned by `preflight`.
 
+- **Avoid Duplicate `about:blank` Tabs (Mandatory):**
+  1. Call `list_pages()` first.
+  2. If an empty `about:blank` tab is already open and no separate `isolatedContext` is required, reuse it directly via `navigate_page({ pageId: <blankPageId>, url: "<target_url>" })` instead of calling `new_page` (keeps a single clean tab).
+  3. If a separate `isolatedContext` is required, open with `new_page({ url: "<target_url>", isolatedContext: "<name>", background: <bool> })` and immediately close the leftover `about:blank` tab via `close_page({ pageId: <blankPageId> })`.
 - **Foreground Live Run:**
-  1. `new_page({ url: "<target_url>", background: false })`
-  2. `select_page({ pageId: <newPageId>, bringToFront: true })`
-  3. `resize_page({ pageId: <newPageId>, width: 1280, height: 720 })`
+  1. Open or reuse the tab (`navigate_page` on `about:blank`, or `new_page({ url: "<target_url>", background: false })` + `close_page` on `about:blank`)
+  2. `select_page({ pageId: <targetPageId>, bringToFront: true })`
+  3. `resize_page({ pageId: <targetPageId>, width: 1280, height: 720 })`
 - **Background / Headless Run:**
-  1. `new_page({ url: "<target_url>", background: true })` *(never call `bringToFront: true`)*
-  2. `resize_page({ pageId: <newPageId>, width: 1280, height: 720 })`
+  1. Open or reuse the tab (`navigate_page` on `about:blank`, or `new_page({ url: "<target_url>", background: true })` + `close_page` on `about:blank`) *(never call `bringToFront: true`)*
+  2. `resize_page({ pageId: <targetPageId>, width: 1280, height: 720 })`
 - **Inject Browser Helpers (Re-inject after full page navigations):**
   - `evaluate_script({ pageId: <newPageId>, sourcePath: "<helpers.qaTaskRunner>", format: "script" })`
   - `evaluate_script({ pageId: <newPageId>, sourcePath: "<helpers.domExtractor>", format: "script" })`
+  - *Workspace-sandbox fallback:* If Chrome DevTools MCP rejects `sourcePath` outside the active workspace, do not retry `sourcePath` — run a single inline `evaluate_script` that inspects/acts on the target DOM directly in one round-trip.
 
 ## 3. Zero-Cloud-Vision-Token Step Loop
 
@@ -63,9 +68,10 @@ For each step (never upload full-resolution screenshots into cloud chat context)
      node "<SKILL_DIR>/scripts/domprism-runner.js" bridge "<abs_temp_dir>/current_capture.png" "<goal>" --dom "<abs_temp_dir>/current_dom.json" --compact
      ```
    - Check `ok` first. On `abstain`, stop and inspect a fresh DOM snapshot—never guess raw coordinates.
-4. **Execute Verified Interaction:**
+4. **Execute Verified Interaction (Minimize Cloud Round-Trips):**
+   - Batch deterministic DOM steps (e.g., dismiss blocking modal + scroll target into view + click) into a single `evaluate_script` call whenever safe to avoid unnecessary cloud LLM round-trips.
    - **Foreground Live:**
-     `evaluate_script({ pageId, function: "() => window.highlightAndSelect(id, x, y, { verify: true, expectedText, visualDelayMs: 400, highlightColor: '#10b981' })" })`
+     `evaluate_script({ pageId, function: "() => window.highlightAndSelect(id, x, y, { verify: true, expectedText, visualDelayMs: 150, highlightColor: '#10b981' })" })`
    - **Background / Headless:**
      `evaluate_script({ pageId, function: "() => window.highlightAndSelect(id, x, y, { verify: true, expectedText, silent: true, visualDelayMs: 0 })" })`
    - **Step Progression:**

@@ -86,7 +86,7 @@ function inspectFormState() {
  */
 function highlightAndSelect(inputId, coordinateX, coordinateY, options = {}) {
   const silent = Boolean(options.silent);
-  const visualDelayMs = silent ? 0 : options.visualDelayMs !== undefined ? options.visualDelayMs : 400;
+  const visualDelayMs = silent ? 0 : options.visualDelayMs !== undefined ? options.visualDelayMs : 150;
   const highlightColor = options.highlightColor || '#10b981';
 
   if (!silent) {
@@ -115,9 +115,9 @@ function highlightAndSelect(inputId, coordinateX, coordinateY, options = {}) {
   // Find container or label for broader highlight if element is a small radio button
   const highlightBox = target.closest('label') || target;
 
-  // 1. Scroll element into view (smooth in foreground verified mode, instant in silent/background mode)
+  // 1. Scroll element into view immediately to avoid smooth-scroll latency before click
   try {
-    highlightBox.scrollIntoView({ behavior: options.verify && !silent ? 'smooth' : 'auto', block: 'center', inline: 'nearest' });
+    highlightBox.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
   } catch (e) {
     highlightBox.scrollIntoView(true);
   }
@@ -254,7 +254,7 @@ function advanceWithVisualFeedback(options = {}) {
 /**
  * Browser-injected function: Waits for dynamic DOM mutations to settle (React/Vue/Moodle loaders)
  */
-function waitForStableDOM(maxWaitMs = 1200, checkIntervalMs = 150) {
+function waitForStableDOM(maxWaitMs = 600, checkIntervalMs = 60) {
   return new Promise((resolve) => {
     const start = Date.now();
     let lastMutation = start;
