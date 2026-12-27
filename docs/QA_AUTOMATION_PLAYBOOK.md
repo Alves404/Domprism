@@ -51,9 +51,9 @@ Smoothly scrolls the element into view, renders a luminous `#10b981` green outli
 By default only a unique Next or Continue button can advance the workflow. Use an explicit intent for submit, finish or confirm. Stop on failed verification. See the [decision contract](CODEX.md#decision-contract).
 
 ### Pattern D: Mandatory Foreground Tab Orchestration
-1. `new_page({ url: "https://target-portal.example", background: false })`
+1. `new_page({ url: "https://target-portal.example", background: false })` (or reuse an open `about:blank` tab via `navigate_page`)
 2. `select_page({ pageId: newPageId, bringToFront: true })`
-3. `resize_page({ pageId: newPageId, width: 1280, height: 720 })`
+3. Keep the full maximized window (`--start-maximized`) — do **not** call `resize_page` unless explicitly testing a custom viewport.
 
 ---
 

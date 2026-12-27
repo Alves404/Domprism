@@ -17,7 +17,7 @@ startup_timeout_sec = 60
 
 Start every session with `node "<SKILL_DIR>/scripts/domprism-runner.js" preflight` to inspect `executionPolicy` (`always-foreground`, `task-adaptive`, or `headless`), `executionPolicyConfirmed`, and exact helper paths.
 
-Use the `1280 × 720` browser viewport. Re-inject both helpers after full document navigation. Write the result of `() => window.extractDOMSnapshot(30)` through the `filePath` option of `evaluate_script` to `current_dom.json`.
+Keep the full maximized browser viewport in foreground mode (do not call `resize_page` unless testing a custom viewport; only use `1280 × 720` in true `--headless=true` mode if needed). Re-inject both helpers after full document navigation. Write the result of `() => window.extractDOMSnapshot(30)` through the `filePath` option of `evaluate_script` to `current_dom.json`.
 
 For a navigation probe use:
 ```sh

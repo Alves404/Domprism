@@ -42,10 +42,10 @@ Use the `helpers.qaTaskRunner` and `helpers.domExtractor` absolute paths returne
 - **Foreground Live Run:**
   1. Open or reuse the tab (`navigate_page` on `about:blank`, or `new_page({ url: "<target_url>", background: false })` + `close_page` on `about:blank`)
   2. `select_page({ pageId: <targetPageId>, bringToFront: true })`
-  3. `resize_page({ pageId: <targetPageId>, width: 1280, height: 720 })`
+  3. **Keep Full Maximized Window:** Do **not** call `resize_page` in foreground mode — keep the full maximized window (`--start-maximized`) unless the user explicitly asks to test a custom/mobile viewport.
 - **Background / Headless Run:**
   1. Open or reuse the tab (`navigate_page` on `about:blank`, or `new_page({ url: "<target_url>", background: true })` + `close_page` on `about:blank`) *(never call `bringToFront: true`)*
-  2. `resize_page({ pageId: <targetPageId>, width: 1280, height: 720 })`
+  2. *(Headless-only)* Only call `resize_page({ pageId: <targetPageId>, width: 1280, height: 720 })` when running in true `--headless=true` mode; never call `resize_page` on a visible maximized window.
 - **Inject Browser Helpers (Re-inject after full page navigations):**
   - `evaluate_script({ pageId: <newPageId>, sourcePath: "<helpers.qaTaskRunner>", format: "script" })`
   - `evaluate_script({ pageId: <newPageId>, sourcePath: "<helpers.domExtractor>", format: "script" })`
