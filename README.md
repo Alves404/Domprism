@@ -10,7 +10,10 @@
 > **Domprism (`Alves404/Domprism`) is a free, zero-dependency open-source project** that equips **Cursor, Claude Code, OpenAI Codex, Windsurf, VS Code Copilot, and Google Antigravity (`agy`)** with local visual browser QA eyes (`Moondream 2 Q4_K` + `Chrome DevTools MCP`)—installing as a portable Agent Skill in under 10 seconds with **0 cloud vision pixels** and **up to 99.27% cloud token savings**.
 
 <p align="center">
-  <img src="docs/assets/hero-live-demo.svg" alt="Domprism Open-Source Project — Live Multi-IDE Agent Skill and Local Moondream 2 Browser QA Automation Demo" width="100%">
+  <img src="docs/assets/domprism-demo.gif" alt="Domprism Live Demo — Autonomous Local Visual AI Browser QA and Form Automation" width="100%">
+</p>
+<p align="center">
+  <em>Domprism in action: 1-sentence natural-language invocation driving live foreground browser QA automation with local Moondream 2 vision and zero cloud vision tokens.</em>
 </p>
 
 ---

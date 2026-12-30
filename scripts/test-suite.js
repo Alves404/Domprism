@@ -483,7 +483,7 @@ async function main() {
       assert.strictEqual(chk.status, 0, `Syntax check failed for ${rel}: ${chk.stderr}`);
     }
 
-    // Verify 5-second playground smoke test & Hero animated SVG
+    // Verify 5-second playground smoke test & Hero demo GIF
     const demoSmoke = runProcess(process.execPath, [path.join(PROJECT_ROOT, 'scripts', 'demo.js'), '--smoke-test'], {
       encoding: 'utf8',
       cwd: PROJECT_ROOT
@@ -491,10 +491,10 @@ async function main() {
     assert.strictEqual(demoSmoke.status, 0, `Demo smoke test failed: ${demoSmoke.stderr}`);
     assert.ok(JSON.parse(demoSmoke.stdout).ok === true);
 
-    const heroSvg = fs.readFileSync(path.join(PROJECT_ROOT, 'docs', 'assets', 'hero-live-demo.svg'), 'utf8');
+    const demoGifHeader = fs.readFileSync(path.join(PROJECT_ROOT, 'docs', 'assets', 'domprism-demo.gif')).subarray(0, 6).toString('ascii');
     const readme = fs.readFileSync(path.join(PROJECT_ROOT, 'README.md'), 'utf8');
-    assert.ok(heroSvg.includes('<svg') && heroSvg.includes('@keyframes') && heroSvg.includes('#10b981'));
-    assert.ok(readme.includes('docs/assets/hero-live-demo.svg') && readme.includes('npx skills add Alves404/Domprism'));
+    assert.ok(demoGifHeader === 'GIF89a' || demoGifHeader === 'GIF87a', `Invalid GIF header: ${demoGifHeader}`);
+    assert.ok(readme.includes('docs/assets/domprism-demo.gif') && readme.includes('npx skills add Alves404/Domprism'));
 
     if (os.platform() !== 'win32') {
       const shFiles = [
