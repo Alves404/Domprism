@@ -1,11 +1,6 @@
 # Domprism — Open-Source Local Visual AI Skill & Browser QA Engine
 
-[![Release: v2.2.0](https://img.shields.io/badge/Release-v2.2.0_Portable_Skill_Edition-blueviolet.svg)](https://github.com/Alves404/Domprism/releases/latest)
-[![License: AGPL-3.0 + Apache-2.0](https://img.shields.io/badge/License-AGPL--3.0_%2B_Apache--2.0_Option-blue.svg)](LICENSING.md)
-[![OS: Linux | Windows | macOS](https://img.shields.io/badge/OS-Linux_%7C_Windows_%7C_macOS-success.svg)](docs/HARDWARE_SETUP.md)
-[![Onboarding: < 10 Seconds](https://img.shields.io/badge/Quickstart-%3C_10s_(Lazy_1.7_GB_Weights)-f59e0b.svg)](#10-second-quick-start-zero-friction)
-[![Token Efficiency: Up to 99.3%](https://img.shields.io/badge/Cloud_Token_Savings-Up_to_99.3%25-brightgreen.svg)](docs/BENCHMARKS.md)
-[![Zero Dependencies: Node.js 18+](https://img.shields.io/badge/Dependencies-0_npm_Packages_(Node_18%2B)-informational.svg)](package.json)
+[**v2.2.0 Portable Skill Edition**](https://github.com/Alves404/Domprism/releases/latest) · [**AGPL-3.0 + Apache-2.0**](LICENSING.md) · [**Linux / Windows / macOS**](docs/HARDWARE_SETUP.md) · [**Quickstart < 10s (Lazy 1.7 GB Weights)**](#10-second-quick-start-zero-friction) · [**Up to 99.27% Cloud Token Savings**](docs/BENCHMARKS.md) · [**Node.js 18+ (0 npm Dependencies)**](package.json)
 
 > **Domprism (`Alves404/Domprism`) is a free, zero-dependency open-source project** that equips **Cursor, Claude Code, OpenAI Codex, Windsurf, VS Code Copilot, and Google Antigravity (`agy`)** with local visual browser QA eyes (`Moondream 2 Q4_K` + `Chrome DevTools MCP`)—installing as a portable Agent Skill in under 10 seconds with **0 cloud vision pixels** and **up to 99.27% cloud token savings**.
 
@@ -108,11 +103,11 @@ node bin/domprism.js --execution headless
 Launch the `agy`-inspired terminal dashboard anytime with `npm start` (or `node bin/domprism.js`):
 
 ```text
-   __        __   _        __     ___     _
-   \ \      / /__| |__     \ \   / (_)___(_) ___  _ __
-    \ \ /\ / / _ \ '_ \ ____\ \ / /| / __| |/ _ \| '_ \
-     \ V  V /  __/ |_) |_____\ V / | \__ \ | (_) | | | |
-      \_/\_/ \___|_.__/       \_/  |_|___/_|\___/|_| |_|
+   ____   ___  __  __ ____  ____  ___ ____  __  __
+  |  _ \ / _ \|  \/  |  _ \|  _ \|_ _/ ___||  \/  |
+  | | | | | | | |\/| | |_) | |_) || |\___ \| |\/| |
+  | |_| | |_| | |  | |  __/|  _ < | | ___) | |  | |
+  |____/ \___/|_|  |_|_|   |_| \_\___|____/|_|  |_|
   Domprism CLI v2.2.0 | AGPL-3.0 + Apache-2.0 | Multi-IDE Hybrid Vision Skill & Panel
   ────────────────────────────────────────────────────────────────────────────
   Mode:       HYBRID SKILL (Paired IDE: cursor | Up to 99% token savings)
@@ -140,7 +135,9 @@ Launch the `agy`-inspired terminal dashboard anytime with `npm start` (or `node 
 | `/start` / `/stop` | Start or stop the detached background `llama-server` on `127.0.0.1:5001` |
 | `/doctor` | Run pre-flight diagnostics (Node 18+, Chrome, Policy, Engine, Weights, MCP, Skills) |
 | `/benchmark` | Run empirical hardware & 99% token-efficiency benchmark on your machine |
+| `/mcp` | Sync Chrome DevTools MCP & global multi-IDE agent skills |
 | `/ide` | Show 1-line Skill acquisition & invocation commands for all supported AI IDEs |
+| `/clear` | Clear terminal and redraw panel header |
 | `/help` / `/exit` | Show command reference or cleanly stop managed processes and exit |
 
 ---
@@ -179,7 +176,7 @@ Full reproducible formulas, payload byte counts, and low-hardware telemetry are 
 * [**Benchmarks & 99% Efficiency Proof**](docs/BENCHMARKS.md) — Empirical token math, DOM compression ratios, and low-spec hardware telemetry.
 * [**Hardware Setup & Safety Guardrails**](docs/HARDWARE_SETUP.md) — Linux `sysfs`/Vulkan/CUDA setup, 4-tier matrix, and Traffic Light thresholds.
 * [**QA Automation Playbook**](docs/QA_AUTOMATION_PLAYBOOK.md) — Multi-step forms, glowing live selection, silent headless mode, and modal handling patterns.
-* [**Release Changelog**](CHANGELOG.md) — Detailed history of v2.2.0, v2.2.0, and earlier releases.
+* [**Release Changelog**](CHANGELOG.md) — Detailed history of v2.2.0, v2.1.0, v2.0.0, and earlier releases.
 
 ---
 
@@ -207,6 +204,7 @@ Domprism uses a dual open-source copyleft + permissive/commercial licensing stra
 
 ## Credits & Authorship
 
-* **Author & Maintainer:** Joao Vitor Alves — **Google Student Ambassador 2026** — [github.com/Alves404](https://github.com/Alves404) (`@Alves404`)
+* **Author & Maintainer:** João Vitor Magalhães Alves — **Google Student Ambassador 2026** — [github.com/Alves404](https://github.com/Alves404) (`@Alves404`)
+* **Human-Authored Architecture:** All software architecture, systems engineering, and product decisions in Domprism were conceived and designed by **João Vitor Magalhães Alves (`@Alves404`)**. AI tools were used strictly as development and code-review assistants under human direction.
 * **Underlying Default Vision Model:** [Moondream 2](https://github.com/vikhyat/moondream) by Vikhyat Korrapati (Apache-2.0)
 * **Local Inference Runtime:** [llama.cpp](https://github.com/ggml-org/llama.cpp) by Georgi Gerganov & Contributors (MIT)
