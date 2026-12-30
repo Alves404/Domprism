@@ -147,10 +147,6 @@ Launch the `agy`-inspired terminal dashboard anytime with `npm start` (or `node 
 
 ## Verified Benchmarks & Token Efficiency Proof
 
-<p align="center">
-  <img src="docs/assets/benchmark-summary.svg" alt="Domprism Verified Token Efficiency and Low-Hardware Benchmark" width="100%">
-</p>
-
 Full reproducible formulas, payload byte counts, and low-hardware telemetry are documented in [**`docs/BENCHMARKS.md`**](docs/BENCHMARKS.md) (re-run anytime with `npm run benchmark`):
 
 | Architecture / Operating Condition | Cloud Vision Tokens / Step | Total Cloud Tokens (50-Step Run) | Verified Cloud Token Savings |
